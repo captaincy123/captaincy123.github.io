@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f8a5c2">
+<title>小宝宝在徐花花肚子里的每天 💕</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --pink:#f8a5c2; --pink-deep:#ef7ba3; --pink-soft:#fdeef4; --cream:#fff9f5;
+  --peach:#ffd8c2; --green:#7fc8a9; --text:#6b4a52; --text-light:#b08a94;
+  --card:#ffffff; --shadow:0 4px 16px rgba(239,123,163,.14);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#fdeef4 0%,#fff9f5 45%,#fdf3e7 100%);color:var(--text);min-height:100vh;padding-bottom:90px}
+.hidden{display:none!important}
+button{font-family:inherit;border:none;cursor:pointer;background:none;color:inherit}
+input,textarea,select{font-family:inherit;font-size:15px;color:var(--text);outline:none}
+
+/* ===== 头部与日期导航 ===== */
+header{background:linear-gradient(135deg,#f8a5c2,#fbc6d8 60%,#ffd8c2);padding:14px 16px 16px;border-radius:0 0 26px 26px;box-shadow:var(--shadow)}
+.h-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.h-title{font-size:15px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.08);line-height:1.4}
+.h-due{font-size:12px;color:#fff;background:rgba(255,255,255,.28);padding:3px 10px;border-radius:20px;margin-left:8px}
+.icon-btn{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.3);font-size:17px;display:flex;align-items:center;justify-content:center}
+.date-nav{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.85);border-radius:18px;padding:8px 10px}
+.nav-btn{width:38px;height:38px;border-radius:50%;background:var(--pink-soft);color:var(--pink-deep);font-size:17px;font-weight:700;flex-shrink:0}
+.nav-btn:active{background:var(--pink);color:#fff}
+.date-main{flex:1;text-align:center;cursor:pointer}
+.date-main .d1{font-size:16px;font-weight:700}
+.date-main .d2{font-size:12.5px;color:var(--pink-deep);font-weight:600;margin-top:1px}
+.today-btn,.cal-btn{flex-shrink:0;font-size:13px;padding:7px 12px;border-radius:14px;background:var(--pink-deep);color:#fff;font-weight:600}
+.cal-btn{background:#ffd8c2;color:#c97b4a}
+input[type=date]{border:none;background:transparent;font-size:15px;color:var(--text)}
+
+/* ===== 标签页 ===== */
+.tabs{display:flex;gap:6px;padding:12px 12px 0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:8px 13px;border-radius:16px;background:#fff;font-size:13.5px;font-weight:600;color:var(--text-light);box-shadow:0 2px 6px rgba(239,123,163,.08);white-space:nowrap}
+.tab.on{background:var(--pink-deep);color:#fff}
+main{padding:12px}
+
+/* ===== 卡片 ===== */
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+.card h3{font-size:15.5px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.card .tip{font-size:12px;color:var(--text-light);margin-top:8px;line-height:1.5}
+
+/* ===== 打卡/反应项 ===== */
+.item-row{display:flex;align-items:center;padding:11px 6px;border-bottom:1px dashed #f5dbe5;gap:10px}
+.item-row:last-child{border-bottom:none}
+.item-title{flex:1;font-size:15px;font-weight:500}
+.chk{width:30px;height:30px;border-radius:50%;border:2px solid var(--pink);background:#fff;font-size:15px;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.chk.on{background:var(--green);border-color:var(--green)}
+.yn-group{display:flex;gap:6px;flex-shrink:0}
+.yn{padding:6px 15px;border-radius:13px;font-size:13px;font-weight:600;background:var(--pink-soft);color:var(--text-light)}
+.yn.yes-on{background:var(--pink-deep);color:#fff}
+.yn.no-on{background:var(--green);color:#fff}
+.done-banner{background:linear-gradient(135deg,#7fc8a9,#a5d8bf);color:#fff;text-align:center;padding:12px;border-radius:16px;font-weight:700;font-size:15px;margin-bottom:12px;box-shadow:var(--shadow)}
+.edit-ops{display:flex;gap:6px}
+.mini-btn{font-size:11px;padding:4px 8px;border-radius:9px;background:#f5dbe5;color:var(--text-light)}
+.mini-btn.danger{background:#ffe0e0;color:#d96a6a}
+.add-row{display:flex;gap:8px;margin-top:12px}
+.add-row input{flex:1;border:1.5px dashed var(--pink);border-radius:12px;padding:9px 12px;background:var(--pink-soft)}
+.pink-btn{background:var(--pink-deep);color:#fff;padding:9px 16px;border-radius:12px;font-weight:600;font-size:14px}
+.pink-btn:disabled{opacity:.5}
+.ghost-btn{background:#fff;border:1.5px solid var(--pink);color:var(--pink-deep);padding:8px 14px;border-radius:12px;font-weight:600;font-size:13px}
+
+/* ===== 统计 ===== */
+.seg{display:flex;background:var(--pink-soft);border-radius:13px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;padding:7px;border-radius:10px;font-size:13px;font-weight:600;color:var(--text-light)}
+.seg button.on{background:#fff;color:var(--pink-deep);box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.stat-row{margin-bottom:10px}
+.stat-label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.bar{height:10px;background:#f5e3ea;border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#f8a5c2,#ef7ba3);border-radius:6px;transition:width .4s}
+.bar>i.g{background:linear-gradient(90deg,#a5d8bf,#7fc8a9)}
+
+/* ===== 每日记录 ===== */
+textarea{width:100%;border:1.5px solid #f5dbe5;border-radius:14px;padding:11px;min-height:84px;resize:vertical;background:#fffafc}
+textarea:focus{border-color:var(--pink)}
+.media-ops{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.media-chip{font-size:13px;background:var(--pink-soft);color:var(--pink-deep);padding:8px 13px;border-radius:12px;font-weight:600}
+.media-chip.rec{background:#ffe0e0;color:#d96a6a;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.rec-item{background:#fffafc;border:1px solid #f9e3ec;border-radius:15px;padding:12px;margin-top:10px}
+.rec-head{display:flex;justify-content:space-between;font-size:12px;color:var(--text-light);margin-bottom:6px}
+.rec-text{font-size:14px;line-height:1.6;white-space:pre-wrap}
+.rec-media{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.rec-media img{width:74px;height:74px;object-fit:cover;border-radius:10px}
+.rec-media audio{height:36px;max-width:100%}
+.del-link{color:#d96a6a;font-size:12px}
+
+/* ===== 本日提示 ===== */
+.encourage{background:linear-gradient(135deg,#fbc6d8,#ffd8c2);color:#a4526e;font-size:15.5px;font-weight:700;line-height:1.7;padding:16px;border-radius:18px;text-align:center;margin-bottom:12px;box-shadow:var(--shadow)}
+.baby-size{display:flex;align-items:center;gap:14px}
+.baby-emoji{font-size:44px;width:74px;height:74px;background:var(--pink-soft);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.baby-info{font-size:13.5px;line-height:1.7}
+.baby-info b{font-size:15px}
+.tips-block{margin-top:6px}
+.tips-item{display:flex;gap:9px;padding:8px 0;border-bottom:1px dashed #f5dbe5;font-size:13.5px;line-height:1.6}
+.tips-item:last-child{border-bottom:none}
+.tips-item .ic{flex-shrink:0}
+
+/* ===== 悬浮按钮 ===== */
+.fab{position:fixed;right:16px;bottom:22px;width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.16);font-size:23px;z-index:50}
+.fab.editing{background:var(--pink-deep)}
+
+/* ===== 弹窗 ===== */
+.modal{position:fixed;inset:0;background:rgba(107,74,82,.4);z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.modal.center{align-items:center}
+.modal-box{background:#fff;width:100%;max-width:520px;max-height:86vh;border-radius:24px 24px 0 0;padding:18px;overflow-y:auto}
+.modal.center .modal-box{border-radius:24px;max-height:78vh;margin:0 16px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.modal-head h3{font-size:16px}
+.close-x{font-size:20px;color:var(--text-light);width:32px;height:32px}
+
+/* ===== 日历 ===== */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-wd{text-align:center;font-size:12px;color:var(--text-light);padding:5px 0}
+.cal-day{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;position:relative;background:#fdf6f9}
+.cal-day.other{opacity:.3}
+.cal-day.today{border:2px solid var(--pink-deep)}
+.cal-day.sel{background:var(--pink-deep);color:#fff}
+.cal-day .dots{display:flex;gap:2px;position:absolute;bottom:4px}
+.dot{width:5px;height:5px;border-radius:50%}
+.dot.cup{background:#ef7ba3}.dot.ok{background:#7fc8a9}
+.cal-day.sel .dot{background:#fff}
+.cal-legend{display:flex;gap:14px;justify-content:center;font-size:11.5px;color:var(--text-light);margin-top:10px}
+.cal-month-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.cal-month-nav b{font-size:15px}
+
+/* ===== 设置/引导 ===== */
+.form-row{margin-bottom:13px}
+.form-row label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.form-row input{width:100%;border:1.5px solid #f5dbe5;border-radius:12px;padding:10px 12px;background:#fffafc}
+.setup-wrap{max-width:520px;margin:0 auto;padding:30px 18px}
+.setup-card{background:#fff;border-radius:24px;box-shadow:var(--shadow);padding:26px 22px}
+.setup-card h1{font-size:22px;text-align:center;margin-bottom:4px}
+.setup-card .sub{text-align:center;color:var(--text-light);font-size:13px;margin-bottom:18px}
+.step{font-size:13px;line-height:1.8;background:var(--pink-soft);border-radius:14px;padding:13px 15px;margin-bottom:16px}
+.step b{color:var(--pink-deep)}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:rgba(107,74,82,.9);color:#fff;padding:9px 20px;border-radius:20px;font-size:13.5px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:300;display:flex;align-items:center;justify-content:center}
+.lightbox img{max-width:96%;max-height:90%;border-radius:8px}
+.hist-date{font-size:13px;font-weight:700;color:var(--pink-deep);margin:14px 0 2px;display:flex;align-items:center;gap:6px}
+.empty{text-align:center;color:var(--text-light);font-size:13px;padding:26px 0}
+</style>
+</head>
+<body>
+
+<!-- ========== 首次配置引导 ========== -->
+<div id="setup" class="setup-wrap hidden">
+  <div class="setup-card">
+    <h1>小宝宝在徐花花肚子里的每天 💕</h1>
+    <p class="sub">连接云端，让每一份记录都安心保存</p>
+    <div class="step">
+      <b>① 注册 Supabase（免费）：</b>打开 supabase.com 注册账号，点 New project 创建项目（密码自定，区域可选 Northeast Asia (Tokyo)），等待约1分钟创建完成。<br>
+      <b>② 初始化数据库：</b>左侧菜单 SQL Editor → New query → 粘贴 <b>supabase-setup.sql</b> 文件的全部内容 → 点 Run。<br>
+      <b>③ 获取连接信息：</b>左侧 Settings → API，复制 <b>Project URL</b> 和 <b>anon public</b> 两个值，填入下方即可。
+    </div>
+    <div class="form-row"><label>Project URL（形如 https://xxxx.supabase.co）</label><input id="su-url" placeholder="https://xxxx.supabase.co"></div>
+    <div class="form-row"><label>anon public key（一串很长的字符）</label><input id="su-key" placeholder="eyJhbGciOi..."></div>
+    <button class="pink-btn" style="width:100%;padding:13px" onclick="saveCloud()">保存并开始使用 💖</button>
+  </div>
+</div>
+
+<!-- ========== 主界面 ========== -->
+<div id="app" class="hidden">
+  <header>
+    <div class="h-top">
+      <div style="display:flex;align-items:center">
+        <span class="h-title">🤰 小宝宝在徐花花肚子里的每天</span>
+        <span class="h-due" id="dueInfo"></span>
+      </div>
+      <button class="icon-btn" onclick="openSettings()">⚙️</button>
+    </div>
+    <div class="date-nav">
+      <button class="nav-btn" onclick="shiftDay(-1)">‹</button>
+      <div class="date-main" onclick="toggleDatePicker()">
+        <div class="d1" id="dateStr"></div>
+        <div class="d2" id="weekStr"></div>
+        <input type="date" id="datePicker" class="hidden" onchange="onPickDate(this.value)">
+      </div>
+      <button class="nav-btn" onclick="shiftDay(1)">›</button>
+      <button class="today-btn" onclick="goToday()">今天</button>
+      <button class="cal-btn" onclick="openCalendar()">📅</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-t="checkin" onclick="switchTab('checkin')">✅ 每日打卡</button>
+    <button class="tab" data-t="reaction" onclick="switchTab('reaction')">👶 宝宝反应</button>
+    <button class="tab" data-t="daily" onclick="switchTab('daily')">📝 每日记录</button>
+    <button class="tab" data-t="checkup" onclick="switchTab('checkup')">🏥 孕检记录</button>
+    <button class="tab" data-t="tips" onclick="switchTab('tips')">💡 本日提示</button>
+  </nav>
+
+  <main>
+    <section id="sec-checkin"></section>
+    <section id="sec-reaction" class="hidden"></section>
+    <section id="sec-daily" class="hidden"></section>
+    <section id="sec-checkup" class="hidden"></section>
+    <section id="sec-tips" class="hidden"></section>
+  </main>
+</div>
+
+<button id="adminBtn" class="fab hidden" onclick="toggleAdmin()">🔐</button>
+
+<!-- 日历弹窗 -->
+<div id="calModal" class="modal hidden" onclick="if(event.target===this)closeModal('calModal')">
+  <div class="modal-box">
+    <div class="cal-month-nav">
+      <button class="nav-btn" onclick="calShift(-1)">‹</button>
+      <b id="calTitle"></b>
+      <button class="nav-btn" onclick="calShift(1)">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-legend"><span><span class="dot cup" style="display:inline-block"></span> 有孕检记录</span><span><span class="dot ok" style="display:inline-block"></span> 打卡全部完成</span></div>
+  </div>
+</div>
+
+<!-- 历史记录弹窗 -->
+<div id="histModal" class="modal hidden" onclick="if(event.target===this)closeModal('histModal')">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="histTitle"></h3><button class="close-x" onclick="closeModal('histModal')">✕</button></div>
+    <div id="histBody"></div>
+  </div>
+</div>
+
+<!-- 设置弹窗 -->
+<div id="setModal" class="modal hidden" onclick="if(event.target===this)closeModal('setModal')">
+  <div class="modal-box">
+    <div class="modal-head"><h3>⚙️ 系统设置</h3><button class="close-x" onclick="closeModal('setModal')">✕</button></div>
+    <div class="form-row"><label>末次月经第一天（用于推算孕周与预产期）</label><input type="date" id="set-lmp"></div>
+    <div class="form-row"><label>管理员密码（进入编辑模式用）</label><input id="set-pwd" placeholder="修改密码请在此输入新密码"></div>
+    <button class="pink-btn" style="width:100%;margin-bottom:10px" onclick="saveSettings()">保存设置</button>
+    <button class="ghost-btn" style="width:100%;margin-bottom:10px" onclick="exportData()">📦 导出全部数据备份</button>
+    <div class="form-row"><label>云端连接（Supabase）</label>
+      <input id="set-url" placeholder="Project URL" style="margin-bottom:6px">
+      <input id="set-key" placeholder="anon public key">
+    </div>
+    <button class="ghost-btn" style="width:100%" onclick="saveCloud(true)">更新云端连接</button>
+  </div>
+</div>
+
+<div id="lightbox" class="lightbox hidden" onclick="this.classList.add('hidden')"><img id="lbImg"></div>
+<div id="toast" class="toast"></div>
+
+<script>
+/* ================= 基础工具 ================= */
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parseISO=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addDays=(s,n)=>{const d=parseISO(s);d.setDate(d.getDate()+n);return iso(d)};
+const diffDays=(a,b)=>Math.round((parseISO(b)-parseISO(a))/864e5);
+const WK=['日','一','二','三','四','五','六'];
+const fmtCN=s=>{const d=parseISO(s);return `${d.getMonth()+1}月${d.getDate()}日 周${WK[d.getDay()]}`};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
+function closeModal(id){$('#'+id).classList.add('hidden')}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+/* ================= 状态 ================= */
+let sb=null;
+const S={date:iso(new Date()),lmp:'2026-05-23',items:[],answers:{},recCache:{},checkupDates:new Set(),tab:'checkin',edit:false,pwd:'5201314',statPeriod:'week',calMonth:null};
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('hy_'+k))??d}catch(e){return d}},set(k,v){localStorage.setItem('hy_'+k,JSON.stringify(v))}};
+const gest=(date=S.date)=>{const dd=diffDays(S.lmp,date);return{dd,w:Math.floor(dd/7),d:dd%7}};
+const dueDate=()=>addDays(S.lmp,280);
+const activeItems=c=>S.items.filter(i=>i.category===c&&i.active).sort((a,b)=>a.sort-b.sort);
+const ansOf=(date,itemId)=>(S.answers[date]||{})[itemId];
+function checkinDone(date){const its=activeItems('checkin');return its.length>0&&its.every(i=>ansOf(date,i.id)==='1')}
+
+/* ================= 云端初始化 ================= */
+const DEFAULT_SB={url:'https://bbcovnszcnwgdlnwxlzr.supabase.co',key:'sb_publishable_I1cCqY49ojvGSHSikfk43g_7oxQqzPS'};
+function initSb(){const cfg=LS.get('sb')||DEFAULT_SB;if(!cfg||!cfg.url||!cfg.key)return false;try{sb=window.supabase.createClient(cfg.url,cfg.key);return true}catch(e){return false}}
+async function loadAll(){
+  try{
+    const[cfgR,itemR,ansR,cupR]=await Promise.all([
+      sb.from('config').select('*'),sb.from('check_items').select('*').order('sort'),
+      sb.from('check_answers').select('date,item_id,value'),
+      sb.from('records').select('date').eq('rtype','checkup')
+    ]);
+    const lmpRow=(cfgR.data||[]).find(r=>r.key==='lmp');
+    if(lmpRow&&lmpRow.value)S.lmp=lmpRow.value;
+    S.items=itemR.data||[];
+    S.answers={};(ansR.data||[]).forEach(r=>{(S.answers[r.date]??={})[r.item_id]=r.value});
+    S.checkupDates=new Set((cupR.data||[]).map(r=>r.date));
+    return true;
+  }catch(e){toast('数据加载失败，请检查网络');return false}
+}
+
+/* ================= 日期导航 ================= */
+function renderDateNav(){
+  const g=gest();
+  $('#dateStr').textContent=fmtCN(S.date);
+  $('#weekStr').textContent=g.dd<0?'还未到末次月经日期':`孕 ${g.w} 周 + ${g.d} 天`;
+  const left=diffDays(S.date,dueDate());
+  $('#dueInfo').textContent=left>0?`距预产期 ${left} 天`:(left===0?'预产期就是今天🎉':`预产期已过 ${-left} 天`);
+  $('#datePicker').value=S.date;
+}
+function shiftDay(n){setDate(addDays(S.date,n))}
+function goToday(){setDate(iso(new Date()))}
+function onPickDate(v){if(v)setDate(v)}
+function toggleDatePicker(){const p=$('#datePicker');p.classList.remove('hidden');try{p.showPicker? p.showPicker():p.focus()}catch(e){}p.blur()}
+function setDate(d){S.date=d;renderDateNav();renderCurrent();renderCalendarIfOpen()}
+
+/* ================= 标签页 ================= */
+function switchTab(t){S.tab=t;$$('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['checkin','reaction','daily','checkup','tips'].forEach(x=>$('#sec-'+x).classList.toggle('hidden',x!==t));renderCurrent()}
+function renderCurrent(){({checkin:renderCheckin,reaction:renderReaction,daily:renderDaily,checkup:renderCheckup,tips:renderTips})[S.tab]()}
+
+/* ================= 一、每日打卡 ================= */
+function renderCheckin(){
+  const sec=$('#sec-checkin');const its=activeItems('checkin');const done=checkinDone(S.date);
+  let h=done?'<div class="done-banner">🎉 当日打卡完成，真棒！</div>':'';
+  h+='<div class="card"><h3>✅ 每日打卡</h3>';
+  h+=its.map(i=>{const on=ansOf(S.date,i.id)==='1';return `<div class="item-row">
+    <button class="chk ${on?'on':''}" onclick="toggleAns('${i.id}','1')">${on?'✓':''}</button>
+    <span class="item-title">${esc(i.title)}</span>
+    ${S.edit?`<span class="edit-ops"><button class="mini-btn" onclick="renameItem('${i.id}')">改名</button><button class="mini-btn danger" onclick="delItem('${i.id}')">删除</button></span>`:''}
+  </div>`}).join('');
+  if(S.edit)h+=`<div class="add-row"><input id="newCheckin" placeholder="新增打卡项目…" maxlength="20"><button class="pink-btn" onclick="addItem('checkin')">添加</button></div>`;
+  h+='</div>';
+  h+=`<div class="card"><h3>📊 打卡统计</h3>
+    <div class="seg"><button class="${S.statPeriod==='week'?'on':''}" onclick="setPeriod('week')">按周</button><button class="${S.statPeriod==='month'?'on':''}" onclick="setPeriod('month')">按月</button></div>
+    <div id="checkinStat"></div></div>`;
+  sec.innerHTML=h;renderCheckinStat();
+}
+function setPeriod(p){S.statPeriod=p;renderCurrent()}
+function periodDays(){
+  const d=parseISO(S.date);const today=iso(new Date());let start,end,label;
+  if(S.statPeriod==='week'){const off=(d.getDay()+6)%7;start=iso(addDays(S.date,-off));end=addDays(start,6);label=`${parseISO(start).getMonth()+1}月${parseISO(start).getDate()}日 ~ ${parseISO(end).getMonth()+1}月${parseISO(end).getDate()}日`}
+  else{start=iso(new Date(d.getFullYear(),d.getMonth(),1));end=iso(new Date(d.getFullYear(),d.getMonth()+1,0));label=`${d.getFullYear()}年${d.getMonth()+1}月`}
+  const days=[];for(let x=start;diffDays(x,end)<=0;x=addDays(x,1)){if(diffDays(x,today)>0)break;if(diffDays(S.lmp,x)<0)continue;days.push(x)}
+  return{days,label};
+}
+function renderCheckinStat(){
+  const{days,label}=periodDays();const its=activeItems('checkin');
+  let h=`<div class="stat-label" style="font-weight:700"><span>${label}（已过 ${days.length} 天）</span></div>`;
+  if(!days.length){h+='<div class="empty">该时段暂无可统计的天数</div>'}
+  its.forEach(i=>{const c=days.filter(d=>ansOf(d,i.id)==='1').length;const p=days.length?Math.round(c/days.length*100):0;
+    h+=`<div class="stat-row"><div class="stat-label"><span>${esc(i.title)}</span><span>${c}/${days.length} 天 · ${p}%</span></div><div class="bar"><i class="${p===100?'g':''}" style="width:${p}%"></i></div></div>`});
+  const doneDays=days.filter(checkinDone).length;
+  h+=`<div class="stat-label" style="margin-top:8px;font-weight:700"><span>🌟 全部完成天数</span><span>${doneDays}/${days.length} 天</span></div>`;
+  $('#checkinStat').innerHTML=h;
+}
+
+/* ================= 二、宝宝反应 ================= */
+function renderReaction(){
+  const sec=$('#sec-reaction');const its=activeItems('reaction');
+  let h='<div class="card"><h3>👶 小宝宝反应</h3>';
+  h+=its.map(i=>{const v=ansOf(S.date,i.id);return `<div class="item-row">
+    <span class="item-title">${esc(i.title)}</span>
+    <div class="yn-group">
+      <button class="yn ${v==='1'?'yes-on':''}" onclick="toggleAns('${i.id}','1')">是</button>
+      <button class="yn ${v==='0'?'no-on':''}" onclick="toggleAns('${i.id}','0')">否</button>
+    </div>
+    ${S.edit?`<span class="edit-ops"><button class="mini-btn" onclick="renameItem('${i.id}')">改名</button><button class="mini-btn danger" onclick="delItem('${i.id}')">删除</button></span>`:''}
+  </div>`}).join('');
+  if(S.edit)h+=`<div class="add-row"><input id="newReaction" placeholder="新增反应项目…" maxlength="20"><button class="pink-btn" onclick="addItem('reaction')">添加</button></div>`;
+  h+='</div>';
+  h+=`<div class="card"><h3>📊 反应统计</h3>
+    <div class="seg"><button class="${S.statPeriod==='week'?'on':''}" onclick="setPeriod('week')">按周</button><button class="${S.statPeriod==='month'?'on':''}" onclick="setPeriod('month')">按月</button></div>
+    <div id="reactStat"></div></div>`;
+  sec.innerHTML=h;renderReactStat();
+}
+function renderReactStat(){
+  const{days,label}=periodDays();const its=activeItems('reaction');
+  let h=`<div class="stat-label" style="font-weight:700"><span>${label}（已过 ${days.length} 天）</span></div>`;
+  if(!days.length){h+='<div class="empty">该时段暂无可统计的天数</div>'}
+  its.forEach(i=>{
+    const rec=days.filter(d=>ansOf(d,i.id)!==undefined);
+    const yes=rec.filter(d=>ansOf(d,i.id)==='1').length;
+    const p=rec.length?Math.round(yes/rec.length*100):0;
+    h+=`<div class="stat-row"><div class="stat-label"><span>${esc(i.title)}</span><span>是 ${yes} 天 / 记录 ${rec.length} 天 · ${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`});
+  $('#reactStat').innerHTML=h;
+}
+
+/* ================= 勾选写入 ================= */
+async function toggleAns(itemId,val){
+  const cur=ansOf(S.date,itemId);const nv=cur===val?undefined:val;
+  (S.answers[S.date]??={});
+  try{
+    if(nv===undefined){delete S.answers[S.date][itemId];const{error}=await sb.from('check_answers').delete().eq('date',S.date).eq('item_id',itemId);if(error)throw error}
+    else{S.answers[S.date][itemId]=nv;const{error}=await sb.from('check_answers').upsert({date:S.date,item_id:itemId,value:nv});if(error)throw error}
+    renderCurrent();
+  }catch(e){toast('保存失败：'+e.message)}
+}
+
+/* ================= 管理员编辑项目 ================= */
+async function addItem(cat){
+  const inp=cat==='checkin'?$('#newCheckin'):$('#newReaction');
+  const title=(inp.value||'').trim();if(!title)return toast('请输入项目名称');
+  const{error}=await sb.from('check_items').insert({category:cat,title,sort:activeItems(cat).length+1});
+  if(error)return toast('添加失败：'+error.message);
+  inp.value='';await refreshItems();toast('已添加 ✓');
+}
+async function renameItem(id){
+  const it=S.items.find(i=>i.id===id);const t=prompt('修改项目名称',it.title);if(!t||t.trim()===it.title)return;
+  const{error}=await sb.from('check_items').update({title:t.trim()}).eq('id',id);
+  if(error)return toast('修改失败');await refreshItems();
+}
+async function delItem(id){
+  if(!confirm('删除该项目会同时清除所有历史勾选记录，确定吗？'))return;
+  const{error}=await sb.from('check_items').delete().eq('id',id);
+  if(error)return toast('删除失败');await refreshItems();
+}
+async function refreshItems(){const{data}=await sb.from('check_items').select('*').order('sort');S.items=data||[];renderCurrent()}
+function toggleAdmin(){
+  if(S.edit){S.edit=false;$('#adminBtn').textContent='🔐';$('#adminBtn').classList.remove('editing');renderCurrent();return}
+  const p=prompt('请输入管理员密码');if(p===null)return;
+  if(p!==LS.get('pwd','5201314'))return toast('密码不对哦');
+  S.edit=true;$('#adminBtn').textContent='✔';$('#adminBtn').classList.add('editing');renderCurrent();toast('编辑模式已开启，可增删项目');
+}
+
+/* ================= 三 / 四、每日记录与孕检记录 ================= */
+const pend={daily:[],checkup:[]};
+const recState={daily:null,checkup:null};
+function renderDaily(){renderRecordSec('daily','📝 每日记录','记录今天的心情、吃了什么、想对宝宝说的话…')}
+function renderCheckup(){renderRecordSec('checkup','🏥 孕检记录','选择性填写：产检项目、医生建议、检查结果…')}
+function renderRecordSec(type,title,ph){
+  const sec=$('#sec-'+type);const recs=S.recCache[type+'|'+S.date];
+  const isRecording=recState[type]&&recState[type].state==='recording';
+  let h=`<div class="card"><h3>${title} · ${fmtCN(S.date)}</h3>
+    <textarea id="txt-${type}" placeholder="${ph}"></textarea>
+    <div class="media-ops">
+      <label class="media-chip">📷 添加照片<input type="file" hidden multiple accept="image/*" onchange="pickPhotos('${type}',this)"></label>
+      <button class="media-chip ${isRecording?'rec':''}" onclick="toggleRec('${type}')">${isRecording?'⏹ 结束录音':'🎤 录制语音'}</button>
+    </div>
+    <div class="thumbs" id="pend-${type}"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="pink-btn" style="flex:1" id="save-${type}" onclick="saveRecord('${type}')">💾 保存记录</button>
+      <button class="ghost-btn" onclick="openHistory('${type}')">📚 历史</button>
+    </div></div>`;
+  h+=`<div class="card"><h3>${type==='checkup'?'🏥':'📝'} 当日记录${type==='checkup'&&S.checkupDates.has(S.date)?' <span style="color:var(--pink-deep)">（已有孕检记录 💗）</span>':''}</h3>`;
+  if(recs===undefined){h+='<div class="empty">加载中…</div>'}
+  else if(!recs.length){h+='<div class="empty">这一天还没有记录，写下第一笔吧~</div>'}
+  else recs.forEach(r=>h+=recItemHtml(r,type));
+  h+='</div>';sec.innerHTML=h;
+  if(recs===undefined)ensureRecords(type);
+  renderPending(type);
+}
+function recItemHtml(r,type){
+  const t=new Date(r.created_at);const hm=`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
+  const media=(r.files||[]).map(f=>f.kind==='image'?`<img src="${f.url}" onclick="showLB('${f.url}')">`:`<audio controls src="${f.url}"></audio>`).join('');
+  return `<div class="rec-item"><div class="rec-head"><span>⏰ ${hm}</span><button class="del-link" onclick="delRecord('${r.id}','${type}')">删除</button></div>
+    ${r.text?`<div class="rec-text">${esc(r.text)}</div>`:''}${media?`<div class="rec-media">${media}</div>`:''}</div>`;
+}
+async function ensureRecords(type){
+  const k=type+'|'+S.date;
+  const{data,error}=await sb.from('records').select('*').eq('rtype',type).eq('date',S.date).order('created_at',{ascending:false});
+  if(!error){S.recCache[k]=data||[];if(S.tab===(type==='daily'?'daily':'checkup'))renderCurrent()}
+}
+function renderPending(type){
+  const box=$('#pend-'+type);if(!box)return;
+  box.innerHTML=pend[type].map((f,i)=>f.kind==='image'
+    ?`<img src="${f.url}" onclick="if(confirm('移除这张照片？')){pend['${type}'].splice(${i},1);renderPending('${type}')}">`
+    :`<span class="media-chip" onclick="if(confirm('移除这段语音？')){pend['${type}'].splice(${i},1);renderPending('${type}')}">🎤 语音 ${i+1} ✕</span>`).join('');
+}
+function compressImg(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const M=1280,k=Math.min(1,M/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',.82)};img.src=URL.createObjectURL(file)})}
+async function pickPhotos(type,input){
+  for(const f of input.files){if(pend[type].length>=9)return toast('最多添加9张照片');
+    const blob=await compressImg(f);pend[type].push({kind:'image',blob,url:URL.createObjectURL(blob)})}
+  input.value='';renderPending(type);
+}
+async function toggleRec(type){
+  const st=recState[type];
+  if(st&&st.state==='recording'){st.stop();return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm':(MediaRecorder.isTypeSupported('audio/mp4')?'audio/mp4':'');
+    const mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+    const chunks=[];mr.ondataavailable=e=>chunks.push(e.data);
+    mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());recState[type]=null;
+      pend[type].push({kind:'audio',blob:new Blob(chunks,{type:mime||'audio/webm'})});
+      toast('语音已添加，记得点保存哦~');renderCurrent()};
+    mr.start();recState[type]=mr;renderCurrent();toast('开始录音，再点一次结束');
+  }catch(e){toast('无法使用麦克风，请检查浏览器权限')}
+}
+async function upFile(blob,kind){
+  const ext=kind==='audio'?(blob.type.includes('mp4')?'m4a':'webm'):'jpg';
+  const path=`${S.date}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+  const{error}=await sb.storage.from('media').upload(path,blob,{contentType:blob.type||'application/octet-stream'});
+  if(error)throw error;
+  return{kind,url:sb.storage.from('media').getPublicUrl(path).data.publicUrl};
+}
+async function saveRecord(type){
+  const txt=$('#txt-'+type).value.trim();const files=pend[type];
+  if(!txt&&!files.length)return toast('写点文字，或添加照片/语音吧');
+  if(recState[type]&&recState[type].state==='recording')return toast('请先结束录音');
+  const btn=$('#save-'+type);btn.disabled=true;btn.textContent='正在上传…';
+  try{
+    const uploaded=[];for(const f of files)uploaded.push(await upFile(f.blob,f.kind));
+    const{error}=await sb.from('records').insert({rtype:type,date:S.date,text:txt,files:uploaded});
+    if(error)throw error;
+    pend[type]=[];delete S.recCache[type+'|'+S.date];
+    if(type==='checkup')S.checkupDates.add(S.date);
+    await ensureRecords(type);toast('已保存到云端 ✓');renderCalendarIfOpen();
+  }catch(e){toast('保存失败：'+e.message);btn.disabled=false;btn.textContent='💾 保存记录'}
+}
+async function delRecord(id,type){
+  if(!confirm('确定删除这条记录吗？'))return;
+  const{error}=await sb.from('records').delete().eq('id',id);
+  if(error)return toast('删除失败');
+  delete S.recCache[type+'|'+S.date];
+  if(type==='checkup'){const{data}=await sb.from('records').select('date').eq('rtype','checkup');S.checkupDates=new Set((data||[]).map(r=>r.date))}
+  await ensureRecords(type);renderCalendarIfOpen();
+}
+function showLB(url){$('#lbImg').src=url;$('#lightbox').classList.remove('hidden')}
+
+/* ================= 历史记录弹窗 ================= */
+async function openHistory(type){
+  $('#histTitle').textContent=type==='daily'?'📚 每日记录 · 历史':'📚 孕检记录 · 历史';
+  $('#histBody').innerHTML='<div class="empty">加载中…</div>';
+  $('#histModal').classList.remove('hidden');
+  const{data,error}=await sb.from('records').select('*').eq('rtype',type).order('date',{ascending:false}).order('created_at',{ascending:false});
+  if(error)return $('#histBody').innerHTML='<div class="empty">加载失败</div>';
+  if(!data||!data.length)return $('#histBody').innerHTML='<div class="empty">还没有任何记录哦</div>';
+  const groups={};data.forEach(r=>(groups[r.date]??=[]).push(r));
+  let h='';
+  for(const d of Object.keys(groups)){
+    const g=gest(d);
+    h+=`<div class="hist-date">📅 ${fmtCN(d)} <span style="color:var(--text-light);font-weight:400">${g.dd>=0?`孕${g.w}周+${g.d}天`:''}</span> <button class="ghost-btn" style="padding:2px 10px;font-size:11px" onclick="closeModal('histModal');setDate('${d}')">去这天</button></div>`;
+    groups[d].forEach(r=>h+=recItemHtml(r,type));
+  }
+  $('#histBody').innerHTML=h;
+}
+
+/* ================= 五、本日提示 ================= */
+const BABY={4:['🌱','约0.1cm','—','一粒罂粟籽'],5:['🌱','约0.2cm','—','一颗芝麻'],6:['🫘','约0.4cm','—','一颗绿豆'],7:['🫐','约1cm','约1g','一颗蓝莓'],8:['🍓','约1.6cm','约1g','一颗树莓'],9:['🍒','约2.3cm','约2g','一颗樱桃'],10:['🍊','约3.1cm','约4g','一颗金桔'],11:['🫒','约4.1cm','约7g','一颗无花果'],12:['🍋','约5.4cm','约14g','一个柠檬'],13:['🫛','约7.4cm','约23g','一个豌豆荚'],14:['🍋','约8.7cm','约43g','一个大柠檬'],15:['🍎','约10.1cm','约70g','一个苹果'],16:['🥑','约11.6cm','约100g','一个牛油果'],17:['🍐','约13cm','约140g','一个梨'],18:['🍠','约14.2cm','约190g','一个红薯'],19:['🥭','约15.3cm','约240g','一个芒果'],20:['🍌','约25cm','约300g','一根香蕉'],21:['🥕','约26.7cm','约360g','一根胡萝卜'],22:['🍈','约27.8cm','约430g','一个木瓜'],23:['🥭','约28.9cm','约500g','一个大芒果'],24:['🌽','约30cm','约600g','一根玉米'],25:['🥦','约34.6cm','约660g','一颗花菜'],26:['🥬','约35.6cm','约760g','一颗生菜'],27:['🥬','约36.6cm','约875g','一颗卷心菜'],28:['🍆','约37.6cm','约1kg','一个茄子'],29:['🎃','约38.6cm','约1.15kg','一个小南瓜'],30:['🥬','约39.9cm','约1.3kg','一颗大白菜'],31:['🥥','约41.1cm','约1.5kg','一个椰子'],32:['🎃','约42.4cm','约1.7kg','一个南瓜'],33:['🍍','约43.7cm','约1.9kg','一个菠萝'],34:['🍈','约45cm','约2.15kg','一个哈密瓜'],35:['🍈','约46.2cm','约2.4kg','一个蜜瓜'],36:['🥬','约47.4cm','约2.6kg','一颗罗马生菜'],37:['🍈','约48.6cm','约2.9kg','一个冬瓜'],38:['🥬','约49.8cm','约3.1kg','一根韭葱'],39:['🍉','约50.7cm','约3.3kg','一个西瓜'],40:['🎃','约51.2cm','约3.5kg','一个小南瓜']};
+const TIPS={4:{d:'清淡易消化，少食多餐',e:'多休息，避免剧烈运动',n:'开始补充叶酸（每天0.4~0.8mg）',c:'戒烟戒酒，用药先问医生，远离辐射和化学品'},5:{d:'少食多餐，多吃新鲜蔬果',e:'散步放松，保持好心情',n:'继续叶酸，可多吃菠菜、芦笋等天然叶酸食物',c:'可能出现孕吐，饮食清淡、避免油腻'},6:{d:'想吃什么就吃点什么，以能吃下为先',e:'散步和简单拉伸即可',n:'叶酸+鸡蛋牛奶等优质蛋白',c:'胚胎发育关键期，别熬夜、别太累'},7:{d:'少食多餐，可吃全麦、香蕉等缓解孕吐',e:'每天散步约20分钟',n:'坚持补充叶酸',c:'避免生冷食物；孕吐严重到吃不下、脱水要及时就医'},8:{d:'食物多样化，蔬果+优质蛋白',e:'散步等低强度活动',n:'叶酸+适量奶制品补钙',c:'避免染发、美甲等接触刺激性化学品'},9:{d:'清淡少油，补充水分',e:'散步，准备开始孕期瑜伽',n:'适量吃海带、紫菜补充碘',c:'快要第一次正式产检啦（确认胎心胎芽）'},10:{d:'多喝牛奶、吃豆制品补钙',e:'适度散步，避免久站',n:'继续叶酸/复合维生素',c:'动作放缓，避免突然弯腰下蹲'},11:{d:'吃瘦红肉等含铁食物',e:'散步+轻柔拉伸',n:'可咨询医生换含铁的孕期复合维生素',c:'NT检查（11~13周+6）临近，记得预约'},12:{d:'均衡饮食，蛋白质要吃够',e:'散步、放松练习',n:'继续补充叶酸/复合维生素',c:'做NT检查并医院建档，孕吐通常开始减轻'},13:{d:'适量增加鱼禽蛋瘦肉',e:'孕期瑜伽、游泳（条件允许时）',n:'开始重视补钙（每天800~1000mg）',c:'进入相对稳定的孕中期，可适度安排出行'},14:{d:'优质蛋白+蔬果搭配',e:'每天中等强度活动约30分钟',n:'钙+铁',c:'按医生安排进行产检'},15:{d:'多吃含铁食物',e:'散步为主，少爬陡梯',n:'补充钙和维生素D',c:'皮肤可能变敏感，注意防晒保湿'},16:{d:'清淡少盐，预防水肿',e:'孕期瑜伽、快走',n:'钙、铁',c:'唐氏筛查（15~20周）临近，记得预约'},17:{d:'优质蛋白要充足',e:'适度运动控制体重增长',n:'钙+铁',c:'可以开始胎教啦：和宝宝说话、听舒缓音乐'},18:{d:'少食多餐防胃灼热',e:'饭后散步助消化',n:'可咨询医生补充DHA（深海鱼、核桃）',c:'体重增长控制在每周约0.3~0.5kg'},19:{d:'均衡饮食，粗细搭配',e:'运动时避免长时间平躺',n:'钙、铁继续',c:'可能开始感受到胎动，记得记录这份惊喜'},20:{d:'蛋白质和钙要充足',e:'散步等温和运动',n:'继续孕期复合维生素',c:'大排畸（四维彩超，20~24周）要提前预约'},21:{d:'多吃高纤维食物防便秘',e:'散步+凯格尔运动',n:'多喝水，钙要够',c:'选舒服的睡姿，建议多左侧卧'},22:{d:'控糖控油，水果甜食适量',e:'孕期瑜伽、散步',n:'注意补铁防贫血',c:'按时产检，关注血压和体重'},23:{d:'优质蛋白充足',e:'适度运动，不提重物不憋气',n:'钙+维生素D',c:'可能腿抽筋，注意腿部保暖和拉伸'},24:{d:'少食多餐，控制甜食',e:'每天散步20~30分钟',n:'钙+铁',c:'糖耐检查（24~28周）临近，记得预约'},25:{d:'按糖耐结果调整饮食',e:'轻量运动，别太累',n:'钙、铁继续',c:'开始留意胎动的规律'},26:{d:'清淡少盐',e:'散步、瑜伽',n:'多吃含铁食物',c:'留意水肿和血压变化'},27:{d:'均衡饮食，少精制糖',e:'适度运动为顺产打基础',n:'DHA、钙',c:'孕中期接近尾声，产检别漏'},28:{d:'子宫变大顶胃，更要少食多餐',e:'散步，别过度劳累',n:'铁、钙',c:'进入孕晚期，从今天起每天数胎动'},29:{d:'优质蛋白+蔬果',e:'散步+练习呼吸放松',n:'钙、铁',c:'偶有假性宫缩（肚子发紧）属正常，多休息'},30:{d:'蛋白质要充足',e:'可以上孕妇课学习分娩呼吸',n:'别大补，控制体重',c:'产检频率增加，约每两周一次'},31:{d:'多吃含铁食物',e:'适度散步',n:'钙、DHA',c:'胎动明显异常（过多或过少）要及时就医'},32:{d:'少食多餐',e:'避免久站久坐',n:'铁、钙',c:'可以开始准备待产包啦'},33:{d:'清淡均衡',e:'轻量活动，避免长途奔波',n:'继续孕期维生素',c:'留意破水、出血等异常信号'},34:{d:'蛋白质充足',e:'散步+凯格尔运动',n:'铁、钙',c:'36周起产检变每周一次并做胎心监护'},35:{d:'少糖少油',e:'适度活动助顺产',n:'不乱吃补品',c:'关注胎位，练习拉玛泽呼吸法'},36:{d:'少食多餐，宝宝下坠会更顶胃',e:'散步，量力而行',n:'钙、铁继续',c:'每周产检+胎心监护，注意临产征兆'},37:{d:'清淡好消化',e:'适度散步',n:'水分要喝够',c:'已足月，待产包和证件随身备好'},38:{d:'少食多餐，储备体力',e:'轻量活动',n:'均衡饮食',c:'见红、破水、规律宫缩都是临产信号，立即去医院'},39:{d:'吃有能量又好消化的食物',e:'多休息，适当走动',n:'水分充足',c:'放轻松，宝宝会挑最好的时间来见面'},40:{d:'同前，保持食欲',e:'多休息',n:'同前',c:'超过41周还没动静，要咨询医生是否需要催产'}};
+const CHEERS=['今天也是和宝宝一起努力的一天，你真棒！💪','每一次认真的记录，都是给宝宝最好的情书 💌','宝贝正在你的肚子里偷偷长大，为你骄傲 🌱','慢慢来，孕育是一场温柔的马拉松 🌸','你吃下的每一口营养，都变成了宝宝的能量 ✨','辛苦啦，孕期的每一天都值得被纪念 🎀','宝宝的心跳，是世界上最美妙的音乐 🎵','今天也要记得对自己好一点哦 🧸','你是最勇敢的妈妈，我们在为你加油 💖','小小的TA，正在努力长成大宝贝 🌟','孕期的你，浑身都闪着光 ✨','别担心，一切都刚刚好，宝宝很爱你 💕','深呼吸，感受宝宝的存在，这就是幸福 🌷','每一天的坚持打卡，都是爱的积累 ❤️'];
+function renderTips(){
+  const g=gest();const wk=Math.max(4,Math.min(40,g.w));
+  const cheer=CHEERS[g.dd%CHEERS.length];
+  const b=BABY[wk];const t=TIPS[wk];
+  $('#sec-tips').innerHTML=`
+    <div class="encourage">${cheer}</div>
+    <div class="card"><h3>👶 今天的小宝宝</h3>
+      <div class="baby-size"><div class="baby-emoji">${b[0]}</div>
+      <div class="baby-info"><b>孕${g.w}周+${g.d}天 · 像${b[3]}</b><br>身长约 ${b[1]} · 体重 ${b[2]}<br>${g.w<13?'正处于器官分化的关键期，稳稳地长大中':g.w<28?'小家伙正在快速长大，越来越活泼啦':'宝宝在为出生做最后的准备，期待见面！'}</div></div></div>
+    <div class="card"><h3>💡 本周注意事项</h3><div class="tips-block">
+      <div class="tips-item"><span class="ic">🥗</span><div><b>饮食：</b>${t.d}</div></div>
+      <div class="tips-item"><span class="ic">🚶‍♀️</span><div><b>运动：</b>${t.e}</div></div>
+      <div class="tips-item"><span class="ic">💊</span><div><b>营养补充：</b>${t.n}</div></div>
+      <div class="tips-item"><span class="ic">⚠️</span><div><b>注意：</b>${t.c}</div></div>
+    </div><p class="tip">* 以上为公开孕产科普信息汇总，仅供参考；具体情况请遵医嘱。</p></div>`;
+}
+
+/* ================= 日历 ================= */
+function openCalendar(){S.calMonth=new Date(parseISO(S.date).getFullYear(),parseISO(S.date).getMonth(),1);renderCalendar();$('#calModal').classList.remove('hidden')}
+function calShift(n){S.calMonth=new Date(S.calMonth.getFullYear(),S.calMonth.getMonth()+n,1);renderCalendar()}
+function renderCalendarIfOpen(){if(!$('#calModal').classList.contains('hidden'))renderCalendar()}
+function renderCalendar(){
+  const m=S.calMonth;$('#calTitle').textContent=`${m.getFullYear()}年${m.getMonth()+1}月`;
+  const today=iso(new Date());const first=iso(new Date(m.getFullYear(),m.getMonth(),1));
+  let h=['日','一','二','三','四','五','六'].map(w=>`<div class="cal-wd">${w}</div>`).join('');
+  const startOff=(parseISO(first).getDay()+7)%7;
+  for(let i=0;i<startOff;i++)h+='<div class="cal-day other"></div>';
+  const days=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
+  for(let i=1;i<=days;i++){
+    const d=iso(new Date(m.getFullYear(),m.getMonth(),i));
+    const cls=['cal-day',d===today?'today':'',d===S.date?'sel':''].join(' ');
+    const dots=(S.checkupDates.has(d)?'<span class="dot cup"></span>':'')+(checkinDone(d)?'<span class="dot ok"></span>':'');
+    h+=`<div class="${cls}" onclick="closeModal('calModal');setDate('${d}')">${i}<span class="dots">${dots}</span></div>`;
+  }
+  $('#calGrid').innerHTML=h;
+}
+
+/* ================= 设置 / 云端连接 / 备份 ================= */
+function openSettings(){
+  $('#set-lmp').value=S.lmp;$('#set-pwd').value='';
+  const cfg=LS.get('sb')||{};$('#set-url').value=cfg.url||'';$('#set-key').value=cfg.key||'';
+  $('#setModal').classList.remove('hidden');
+}
+async function saveSettings(){
+  const lmp=$('#set-lmp').value;const pwd=$('#set-pwd').value.trim();
+  if(lmp&&lmp!==S.lmp){const{error}=await sb.from('config').upsert({key:'lmp',value:lmp});if(!error)S.lmp=lmp;else toast('末次月经保存失败')}
+  if(pwd){if(pwd.length<4)return toast('密码至少4位');LS.set('pwd',pwd);toast('管理员密码已更新')}
+  renderDateNav();renderCurrent();closeModal('setModal');toast('设置已保存 ✓');
+}
+async function saveCloud(isUpdate){
+  const url=(isUpdate?$('#set-url').value:$('#su-url').value).trim();
+  const key=(isUpdate?$('#set-key').value:$('#su-key').value).trim();
+  if(!url||!key)return toast('请填写 Project URL 和 anon key');
+  try{
+    const t=window.supabase.createClient(url,key);
+    const{error}=await t.from('config').select('key').limit(1);
+    if(error)throw error;
+    LS.set('sb',{url,key});location.reload();
+  }catch(e){toast('连接失败，请检查：①是否已运行初始化SQL ②URL和key是否复制完整')}
+}
+async function exportData(){
+  toast('正在导出…');
+  const[a,b,c,d]=await Promise.all([sb.from('config').select('*'),sb.from('check_items').select('*'),sb.from('check_answers').select('*'),sb.from('records').select('*')]);
+  const data={exportAt:new Date().toISOString(),config:a.data,check_items:b.data,check_answers:c.data,records:d.data};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const aEl=document.createElement('a');aEl.href=URL.createObjectURL(blob);aEl.download=`徐花花孕期日记备份-${iso(new Date())}.json`;aEl.click();
+  toast('备份文件已下载，建议存到网盘');
+}
+
+/* ================= 启动 ================= */
+async function boot(){
+  if(!initSb()){$('#setup').classList.remove('hidden');return}
+  $('#app').classList.remove('hidden');$('#adminBtn').classList.remove('hidden');
+  const ok=await loadAll();if(!ok)return;
+  renderDateNav();renderCurrent();
+}
+boot();
+</script>
+</body>
+</html>
