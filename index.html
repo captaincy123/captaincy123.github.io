@@ -332,7 +332,7 @@ function renderCheckin(){
 function setPeriod(p){S.statPeriod=p;renderCurrent()}
 function periodDays(){
   const d=parseISO(S.date);const today=iso(new Date());let start,end,label;
-  if(S.statPeriod==='week'){const off=(d.getDay()+6)%7;start=iso(addDays(S.date,-off));end=addDays(start,6);label=`${parseISO(start).getMonth()+1}月${parseISO(start).getDate()}日 ~ ${parseISO(end).getMonth()+1}月${parseISO(end).getDate()}日`}
+  if(S.statPeriod==='week'){const off=(d.getDay()+6)%7;start=addDays(S.date,-off);end=addDays(start,6);label=`${parseISO(start).getMonth()+1}月${parseISO(start).getDate()}日 ~ ${parseISO(end).getMonth()+1}月${parseISO(end).getDate()}日`}
   else{start=iso(new Date(d.getFullYear(),d.getMonth(),1));end=iso(new Date(d.getFullYear(),d.getMonth()+1,0));label=`${d.getFullYear()}年${d.getMonth()+1}月`}
   const days=[];for(let x=start;diffDays(x,end)<=0;x=addDays(x,1)){if(diffDays(x,today)>0)break;if(diffDays(S.lmp,x)<0)continue;days.push(x)}
   return{days,label};
@@ -386,8 +386,8 @@ async function toggleAns(itemId,val){
   try{
     if(nv===undefined){delete S.answers[S.date][itemId];const{error}=await sb.from('check_answers').delete().eq('date',S.date).eq('item_id',itemId);if(error)throw error}
     else{S.answers[S.date][itemId]=nv;const{error}=await sb.from('check_answers').upsert({date:S.date,item_id:itemId,value:nv});if(error)throw error}
-    renderCurrent();
-  }catch(e){toast('保存失败：'+e.message)}
+  }catch(e){toast('保存失败：'+e.message);return}
+  renderCurrent();
 }
 
 /* ================= 管理员编辑项目 ================= */
