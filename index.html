@@ -76,6 +76,29 @@ main{padding:12px}
 .bar>i{display:block;height:100%;background:linear-gradient(90deg,#f8a5c2,#ef7ba3);border-radius:6px;transition:width .4s}
 .bar>i.g{background:linear-gradient(90deg,#a5d8bf,#7fc8a9)}
 
+/* ===== 体重管理 ===== */
+.w-stats{display:flex;background:var(--pink-soft);border-radius:16px;padding:12px 6px;margin:10px 0}
+.w-stats>div{flex:1;text-align:center}
+.w-stats>div+div{border-left:1px solid #f5dbe5}
+.w-stats .n{font-size:20px;font-weight:800;color:var(--pink-deep)}
+.w-stats .u{font-size:12px;color:var(--text-light)}
+.w-badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px;white-space:nowrap}
+.w-badge.ok{background:#e3f4ec;color:#3d9970}
+.w-badge.fast{background:#ffe8d9;color:#d97b3f}
+.w-badge.slow{background:#e8f0fe;color:#5b8bd9}
+.w-track{position:relative;height:8px;background:#f5e3ea;border-radius:5px;margin:16px 0 8px}
+.w-track .seg2{position:absolute;top:0;height:100%;background:linear-gradient(90deg,#a5d8bf,#7fc8a9);border-radius:5px}
+.w-track .knob{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;border:2.5px solid var(--pink-deep);transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.w-rec{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px dashed #f5dbe5;font-size:13.5px}
+.w-rec:last-child{border-bottom:none}
+.w-rec .d{flex:1}
+.w-rec .v{font-weight:700}
+.w-rec .df{font-size:11.5px;color:var(--text-light)}
+.wchart{width:100%}
+.wchart text{font-size:9px;fill:var(--text-light)}
+.w-legend{display:flex;gap:14px;font-size:12px;color:var(--text-light);margin:4px 0 2px;flex-wrap:wrap}
+.w-inp{border:1.5px dashed var(--pink);border-radius:12px;padding:8px 10px;background:var(--pink-soft)}
+
 /* ===== 每日记录 ===== */
 textarea{width:100%;border:1.5px solid #f5dbe5;border-radius:14px;padding:11px;min-height:84px;resize:vertical;background:#fffafc}
 textarea:focus{border-color:var(--pink)}
@@ -91,6 +114,7 @@ textarea:focus{border-color:var(--pink)}
 .rec-media{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .rec-media img{width:74px;height:74px;object-fit:cover;border-radius:10px}
 .rec-media audio{height:36px;max-width:100%}
+.rec-media video{width:100%;max-width:280px;max-height:220px;border-radius:10px;background:#000}
 .del-link{color:#d96a6a;font-size:12px}
 
 /* ===== 本日提示 ===== */
@@ -126,9 +150,8 @@ textarea:focus{border-color:var(--pink)}
 .cal-day.sel{background:var(--pink-deep);color:#fff}
 .cal-day .dots{display:flex;gap:2px;position:absolute;bottom:4px}
 .dot{width:5px;height:5px;border-radius:50%}
-.dot.cup{background:#ef7ba3}.dot.ok{background:#7fc8a9}
-.cal-day.sel .dot{background:#fff}
-.cal-legend{display:flex;gap:14px;justify-content:center;font-size:11.5px;color:var(--text-light);margin-top:10px}
+.dot.cup{background:#ef7ba3}.dot.ok{background:#7fc8a9}.dot.daily{background:#ffa94d}.dot.wt{background:#74a8f0}
+.cal-legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:11.5px;color:var(--text-light);margin-top:10px}
 .cal-month-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .cal-month-nav b{font-size:15px}
 
@@ -146,6 +169,11 @@ textarea:focus{border-color:var(--pink)}
 .toast.show{opacity:1}
 .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:300;display:flex;align-items:center;justify-content:center}
 .lightbox img{max-width:96%;max-height:90%;border-radius:8px}
+.lb-nav{position:fixed;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:24px;z-index:301;display:flex;align-items:center;justify-content:center}
+.lb-l{left:10px}.lb-r{right:10px}
+.lb-x{position:fixed;top:14px;right:14px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:15px;z-index:301}
+.lb-count{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;font-size:12px;background:rgba(0,0,0,.45);padding:3px 12px;border-radius:12px;z-index:301}
+.offline{margin:10px 12px 0;background:#ffe8d9;color:#d97b3f;font-size:12.5px;padding:8px 12px;border-radius:12px;text-align:center}
 .hist-date{font-size:13px;font-weight:700;color:var(--pink-deep);margin:14px 0 2px;display:flex;align-items:center;gap:6px}
 .empty{text-align:center;color:var(--text-light);font-size:13px;padding:26px 0}
 </style>
@@ -191,9 +219,12 @@ textarea:focus{border-color:var(--pink)}
     </div>
   </header>
 
+  <div id="offlineBar" class="offline hidden">📡 网络异常，当前展示上次缓存的数据</div>
+
   <nav class="tabs" id="tabs">
     <button class="tab on" data-t="checkin" onclick="switchTab('checkin')">✅ 每日打卡</button>
     <button class="tab" data-t="reaction" onclick="switchTab('reaction')">👶 宝宝反应</button>
+    <button class="tab" data-t="weight" onclick="switchTab('weight')">⚖️ 体重管理</button>
     <button class="tab" data-t="daily" onclick="switchTab('daily')">📝 每日记录</button>
     <button class="tab" data-t="checkup" onclick="switchTab('checkup')">🏥 孕检记录</button>
     <button class="tab" data-t="tips" onclick="switchTab('tips')">💡 本日提示</button>
@@ -202,6 +233,7 @@ textarea:focus{border-color:var(--pink)}
   <main>
     <section id="sec-checkin"></section>
     <section id="sec-reaction" class="hidden"></section>
+    <section id="sec-weight" class="hidden"></section>
     <section id="sec-daily" class="hidden"></section>
     <section id="sec-checkup" class="hidden"></section>
     <section id="sec-tips" class="hidden"></section>
@@ -219,7 +251,7 @@ textarea:focus{border-color:var(--pink)}
       <button class="nav-btn" onclick="calShift(1)">›</button>
     </div>
     <div class="cal-grid" id="calGrid"></div>
-    <div class="cal-legend"><span><span class="dot cup" style="display:inline-block"></span> 有孕检记录</span><span><span class="dot ok" style="display:inline-block"></span> 打卡全部完成</span></div>
+    <div class="cal-legend"><span><span class="dot cup" style="display:inline-block"></span> 有孕检记录</span><span><span class="dot daily" style="display:inline-block"></span> 有每日记录</span><span><span class="dot wt" style="display:inline-block"></span> 有体重记录</span><span><span class="dot ok" style="display:inline-block"></span> 打卡完成</span></div>
   </div>
 </div>
 
@@ -236,9 +268,13 @@ textarea:focus{border-color:var(--pink)}
   <div class="modal-box">
     <div class="modal-head"><h3>⚙️ 系统设置</h3><button class="close-x" onclick="closeModal('setModal')">✕</button></div>
     <div class="form-row"><label>末次月经第一天（用于推算孕周与预产期）</label><input type="date" id="set-lmp"></div>
+    <div class="form-row"><label>身高 cm（体重管理用）</label><input type="number" id="set-height" placeholder="如 160"></div>
+    <div class="form-row"><label>孕前体重 斤（体重管理用）</label><input type="number" step="0.1" id="set-prew" placeholder="如 100"></div>
     <div class="form-row"><label>管理员密码（进入编辑模式用）</label><input id="set-pwd" placeholder="修改密码请在此输入新密码"></div>
     <button class="pink-btn" style="width:100%;margin-bottom:10px" onclick="saveSettings()">保存设置</button>
     <button class="ghost-btn" style="width:100%;margin-bottom:10px" onclick="exportData()">📦 导出全部数据备份</button>
+    <button class="ghost-btn" style="width:100%;margin-bottom:10px" onclick="$('#importFile').click()">📥 导入备份数据</button>
+    <input type="file" id="importFile" hidden accept=".json,application/json" onchange="importData(this.files[0]);this.value=''">
     <div class="form-row"><label>云端连接（Supabase）</label>
       <input id="set-url" placeholder="Project URL" style="margin-bottom:6px">
       <input id="set-key" placeholder="anon public key">
@@ -247,7 +283,13 @@ textarea:focus{border-color:var(--pink)}
   </div>
 </div>
 
-<div id="lightbox" class="lightbox hidden" onclick="this.classList.add('hidden')"><img id="lbImg"></div>
+<div id="lightbox" class="lightbox hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <button class="lb-x" onclick="$('#lightbox').classList.add('hidden')">✕</button>
+  <button id="lbPrev" class="lb-nav lb-l" onclick="event.stopPropagation();lbShift(-1)">‹</button>
+  <img id="lbImg" onclick="event.stopPropagation()">
+  <button id="lbNext" class="lb-nav lb-r" onclick="event.stopPropagation();lbShift(1)">›</button>
+  <div id="lbCount" class="lb-count"></div>
+</div>
 <div id="toast" class="toast"></div>
 
 <script>
@@ -266,7 +308,7 @@ function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>'
 
 /* ================= 状态 ================= */
 let sb=null;
-const S={date:iso(new Date()),lmp:'2026-05-23',items:[],answers:{},recCache:{},checkupDates:new Set(),tab:'checkin',edit:false,pwd:'5201314',statPeriod:'week',calMonth:null};
+const S={date:iso(new Date()),lmp:'2026-05-23',items:[],answers:{},recCache:{},checkupDates:new Set(),dailyDates:new Set(),offline:false,tab:'checkin',edit:false,pwd:'5201314',statPeriod:'week',calMonth:null,weights:[],weightsOk:false,wPeriod:'8w',heightCm:0,preJin:0};
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem('hy_'+k))??d}catch(e){return d}},set(k,v){localStorage.setItem('hy_'+k,JSON.stringify(v))}};
 const gest=(date=S.date)=>{const dd=diffDays(S.lmp,date);return{dd,w:Math.floor(dd/7),d:dd%7}};
 const dueDate=()=>addDays(S.lmp,280);
@@ -282,16 +324,25 @@ async function loadAll(){
     const[cfgR,itemR,ansR,cupR]=await Promise.all([
       sb.from('config').select('*'),sb.from('check_items').select('*').order('sort'),
       sb.from('check_answers').select('date,item_id,value'),
-      sb.from('records').select('date').eq('rtype','checkup')
+      sb.from('records').select('date,rtype').in('rtype',['checkup','daily'])
     ]);
     const lmpRow=(cfgR.data||[]).find(r=>r.key==='lmp');
     if(lmpRow&&lmpRow.value)S.lmp=lmpRow.value;
+    const hRow=(cfgR.data||[]).find(r=>r.key==='height');if(hRow&&hRow.value)S.heightCm=+hRow.value;
+    const pRow=(cfgR.data||[]).find(r=>r.key==='preweight');if(pRow&&pRow.value)S.preJin=+pRow.value;
     S.items=itemR.data||[];
     S.answers={};(ansR.data||[]).forEach(r=>{(S.answers[r.date]??={})[r.item_id]=r.value});
-    S.checkupDates=new Set((cupR.data||[]).map(r=>r.date));
+    S.checkupDates=new Set((cupR.data||[]).filter(r=>r.rtype==='checkup').map(r=>r.date));
+    S.dailyDates=new Set((cupR.data||[]).filter(r=>r.rtype==='daily').map(r=>r.date));
+    try{const wR=await sb.from('weights').select('*').order('date');if(wR.error)throw wR.error;S.weights=(wR.data||[]).map(r=>({id:r.id,date:r.date,jin:+r.jin}));S.weightsOk=true}catch(e){S.weightsOk=false;S.weights=[]}
+    S.offline=false;saveCache();
     return true;
-  }catch(e){toast('数据加载失败，请检查网络');return false}
+  }catch(e){if(restoreCache()){S.offline=true;return true}toast('数据加载失败，请检查网络');return false}
 }
+
+/* ================= 本地缓存（弱网体验） ================= */
+function saveCache(){try{localStorage.setItem('hy_cache',JSON.stringify({lmp:S.lmp,height:S.heightCm,pre:S.preJin,items:S.items,answers:S.answers,cup:[...S.checkupDates],daily:[...S.dailyDates],weights:S.weights}))}catch(e){}}
+function restoreCache(){try{const c=JSON.parse(localStorage.getItem('hy_cache'));if(!c||!c.items)return false;S.lmp=c.lmp||S.lmp;S.heightCm=c.height||0;S.preJin=c.pre||0;S.items=c.items;S.answers=c.answers||{};S.checkupDates=new Set(c.cup||[]);S.dailyDates=new Set(c.daily||[]);S.weights=c.weights||[];S.weightsOk=true;return true}catch(e){return false}}
 
 /* ================= 日期导航 ================= */
 function renderDateNav(){
@@ -309,8 +360,8 @@ function toggleDatePicker(){const p=$('#datePicker');p.classList.remove('hidden'
 function setDate(d){S.date=d;renderDateNav();renderCurrent();renderCalendarIfOpen()}
 
 /* ================= 标签页 ================= */
-function switchTab(t){S.tab=t;$$('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['checkin','reaction','daily','checkup','tips'].forEach(x=>$('#sec-'+x).classList.toggle('hidden',x!==t));renderCurrent()}
-function renderCurrent(){({checkin:renderCheckin,reaction:renderReaction,daily:renderDaily,checkup:renderCheckup,tips:renderTips})[S.tab]()}
+function switchTab(t){S.tab=t;$$('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['checkin','reaction','weight','daily','checkup','tips'].forEach(x=>$('#sec-'+x).classList.toggle('hidden',x!==t));renderCurrent()}
+function renderCurrent(){({checkin:renderCheckin,reaction:renderReaction,weight:renderWeight,daily:renderDaily,checkup:renderCheckup,tips:renderTips})[S.tab]()}
 
 /* ================= 一、每日打卡 ================= */
 function renderCheckin(){
@@ -334,7 +385,7 @@ function periodDays(){
   const d=parseISO(S.date);const today=iso(new Date());let start,end,label;
   if(S.statPeriod==='week'){const off=(d.getDay()+6)%7;start=addDays(S.date,-off);end=addDays(start,6);label=`${parseISO(start).getMonth()+1}月${parseISO(start).getDate()}日 ~ ${parseISO(end).getMonth()+1}月${parseISO(end).getDate()}日`}
   else{start=iso(new Date(d.getFullYear(),d.getMonth(),1));end=iso(new Date(d.getFullYear(),d.getMonth()+1,0));label=`${d.getFullYear()}年${d.getMonth()+1}月`}
-  const days=[];for(let x=start;diffDays(x,end)<=0;x=addDays(x,1)){if(diffDays(x,today)>0)break;if(diffDays(S.lmp,x)<0)continue;days.push(x)}
+  const days=[];for(let x=start;diffDays(x,end)>=0;x=addDays(x,1)){if(diffDays(x,today)<0)break;if(diffDays(S.lmp,x)<0)continue;days.push(x)}
   return{days,label};
 }
 function renderCheckinStat(){
@@ -428,6 +479,7 @@ function renderRecordSec(type,title,ph){
     <textarea id="txt-${type}" placeholder="${ph}"></textarea>
     <div class="media-ops">
       <label class="media-chip">📷 添加照片<input type="file" hidden multiple accept="image/*" onchange="pickPhotos('${type}',this)"></label>
+      <label class="media-chip">🎬 添加视频<input type="file" hidden multiple accept="video/*" onchange="pickVideos('${type}',this)"></label>
       <button class="media-chip ${isRecording?'rec':''}" onclick="toggleRec('${type}')">${isRecording?'⏹ 结束录音':'🎤 录制语音'}</button>
     </div>
     <div class="thumbs" id="pend-${type}"></div>
@@ -445,7 +497,8 @@ function renderRecordSec(type,title,ph){
 }
 function recItemHtml(r,type){
   const t=new Date(r.created_at);const hm=`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
-  const media=(r.files||[]).map(f=>f.kind==='image'?`<img src="${f.url}" onclick="showLB('${f.url}')">`:`<audio controls src="${f.url}"></audio>`).join('');
+  const imgs=(r.files||[]).filter(f=>f.kind==='image').map(f=>f.url);const gi=imgs.length?lbGroup(imgs):-1;let k=0;
+  const media=(r.files||[]).map(f=>f.kind==='image'?`<img src="${f.url}" onclick="showLB(${gi},${k++})">`:f.kind==='video'?`<video controls preload="metadata" src="${f.url}"></video>`:`<audio controls src="${f.url}"></audio>`).join('');
   return `<div class="rec-item"><div class="rec-head"><span>⏰ ${hm}</span><button class="del-link" onclick="delRecord('${r.id}','${type}')">删除</button></div>
     ${r.text?`<div class="rec-text">${esc(r.text)}</div>`:''}${media?`<div class="rec-media">${media}</div>`:''}</div>`;
 }
@@ -456,14 +509,26 @@ async function ensureRecords(type){
 }
 function renderPending(type){
   const box=$('#pend-'+type);if(!box)return;
-  box.innerHTML=pend[type].map((f,i)=>f.kind==='image'
-    ?`<img src="${f.url}" onclick="if(confirm('移除这张照片？')){pend['${type}'].splice(${i},1);renderPending('${type}')}">`
-    :`<span class="media-chip" onclick="if(confirm('移除这段语音？')){pend['${type}'].splice(${i},1);renderPending('${type}')}">🎤 语音 ${i+1} ✕</span>`).join('');
+  box.innerHTML=pend[type].map((f,i)=>{
+    const name=f.kind==='image'?'这张照片':f.kind==='video'?'这段视频':'这段语音';
+    const rm=`onclick="if(confirm('移除${name}？')){pend['${type}'].splice(${i},1);renderPending('${type}')}"`;
+    if(f.kind==='image')return `<img src="${f.url}" ${rm}>`;
+    if(f.kind==='video')return `<span class="media-chip" ${rm}>🎬 视频 ✕</span>`;
+    return `<span class="media-chip" ${rm}>🎤 语音 ✕</span>`;
+  }).join('');
 }
 function compressImg(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const M=1280,k=Math.min(1,M/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',.82)};img.src=URL.createObjectURL(file)})}
 async function pickPhotos(type,input){
   for(const f of input.files){if(pend[type].length>=9)return toast('最多添加9张照片');
     const blob=await compressImg(f);pend[type].push({kind:'image',blob,url:URL.createObjectURL(blob)})}
+  input.value='';renderPending(type);
+}
+async function pickVideos(type,input){
+  for(const f of input.files){
+    if(pend[type].filter(x=>x.kind==='video').length>=2)return toast('每条记录最多2个视频');
+    if(f.size>50*1024*1024)return toast('单个视频不能超过50MB，可先压缩再上传');
+    pend[type].push({kind:'video',blob:f,url:URL.createObjectURL(f)});
+  }
   input.value='';renderPending(type);
 }
 async function toggleRec(type){
@@ -481,7 +546,7 @@ async function toggleRec(type){
   }catch(e){toast('无法使用麦克风，请检查浏览器权限')}
 }
 async function upFile(blob,kind){
-  const ext=kind==='audio'?(blob.type.includes('mp4')?'m4a':'webm'):'jpg';
+  const ext=kind==='audio'?(blob.type.includes('mp4')?'m4a':'webm'):kind==='video'?(blob.type.includes('webm')?'webm':blob.type.includes('quicktime')?'mov':'mp4'):'jpg';
   const path=`${S.date}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
   const{error}=await sb.storage.from('media').upload(path,blob,{contentType:blob.type||'application/octet-stream'});
   if(error)throw error;
@@ -498,6 +563,7 @@ async function saveRecord(type){
     if(error)throw error;
     pend[type]=[];delete S.recCache[type+'|'+S.date];
     if(type==='checkup')S.checkupDates.add(S.date);
+    if(type==='daily')S.dailyDates.add(S.date);
     await ensureRecords(type);toast('已保存到云端 ✓');renderCalendarIfOpen();
   }catch(e){toast('保存失败：'+e.message);btn.disabled=false;btn.textContent='💾 保存记录'}
 }
@@ -506,10 +572,12 @@ async function delRecord(id,type){
   const{error}=await sb.from('records').delete().eq('id',id);
   if(error)return toast('删除失败');
   delete S.recCache[type+'|'+S.date];
-  if(type==='checkup'){const{data}=await sb.from('records').select('date').eq('rtype','checkup');S.checkupDates=new Set((data||[]).map(r=>r.date))}
+  {const{data}=await sb.from('records').select('date,rtype').in('rtype',['checkup','daily']);S.checkupDates=new Set((data||[]).filter(r=>r.rtype==='checkup').map(r=>r.date));S.dailyDates=new Set((data||[]).filter(r=>r.rtype==='daily').map(r=>r.date))}
   await ensureRecords(type);renderCalendarIfOpen();
 }
-function showLB(url){$('#lbImg').src=url;$('#lightbox').classList.remove('hidden')}
+function showLB(g,i){LB={list:LB_REG[g]||[],idx:i||0};renderLB();$('#lightbox').classList.remove('hidden')}
+function renderLB(){$('#lbImg').src=LB.list[LB.idx];$('#lbCount').textContent=LB.list.length>1?`${LB.idx+1} / ${LB.list.length}`:'';$('#lbPrev').style.visibility=LB.idx>0?'visible':'hidden';$('#lbNext').style.visibility=LB.idx<LB.list.length-1?'visible':'hidden'}
+function lbShift(n){const i=LB.idx+n;if(i<0||i>=LB.list.length)return;LB.idx=i;renderLB()}
 
 /* ================= 历史记录弹窗 ================= */
 async function openHistory(type){
@@ -533,12 +601,57 @@ async function openHistory(type){
 const BABY={4:['🌱','约0.1cm','—','一粒罂粟籽'],5:['🌱','约0.2cm','—','一颗芝麻'],6:['🫘','约0.4cm','—','一颗绿豆'],7:['🫐','约1cm','约1g','一颗蓝莓'],8:['🍓','约1.6cm','约1g','一颗树莓'],9:['🍒','约2.3cm','约2g','一颗樱桃'],10:['🍊','约3.1cm','约4g','一颗金桔'],11:['🫒','约4.1cm','约7g','一颗无花果'],12:['🍋','约5.4cm','约14g','一个柠檬'],13:['🫛','约7.4cm','约23g','一个豌豆荚'],14:['🍋','约8.7cm','约43g','一个大柠檬'],15:['🍎','约10.1cm','约70g','一个苹果'],16:['🥑','约11.6cm','约100g','一个牛油果'],17:['🍐','约13cm','约140g','一个梨'],18:['🍠','约14.2cm','约190g','一个红薯'],19:['🥭','约15.3cm','约240g','一个芒果'],20:['🍌','约25cm','约300g','一根香蕉'],21:['🥕','约26.7cm','约360g','一根胡萝卜'],22:['🍈','约27.8cm','约430g','一个木瓜'],23:['🥭','约28.9cm','约500g','一个大芒果'],24:['🌽','约30cm','约600g','一根玉米'],25:['🥦','约34.6cm','约660g','一颗花菜'],26:['🥬','约35.6cm','约760g','一颗生菜'],27:['🥬','约36.6cm','约875g','一颗卷心菜'],28:['🍆','约37.6cm','约1kg','一个茄子'],29:['🎃','约38.6cm','约1.15kg','一个小南瓜'],30:['🥬','约39.9cm','约1.3kg','一颗大白菜'],31:['🥥','约41.1cm','约1.5kg','一个椰子'],32:['🎃','约42.4cm','约1.7kg','一个南瓜'],33:['🍍','约43.7cm','约1.9kg','一个菠萝'],34:['🍈','约45cm','约2.15kg','一个哈密瓜'],35:['🍈','约46.2cm','约2.4kg','一个蜜瓜'],36:['🥬','约47.4cm','约2.6kg','一颗罗马生菜'],37:['🍈','约48.6cm','约2.9kg','一个冬瓜'],38:['🥬','约49.8cm','约3.1kg','一根韭葱'],39:['🍉','约50.7cm','约3.3kg','一个西瓜'],40:['🎃','约51.2cm','约3.5kg','一个小南瓜']};
 const TIPS={4:{d:'清淡易消化，少食多餐',e:'多休息，避免剧烈运动',n:'开始补充叶酸（每天0.4~0.8mg）',c:'戒烟戒酒，用药先问医生，远离辐射和化学品'},5:{d:'少食多餐，多吃新鲜蔬果',e:'散步放松，保持好心情',n:'继续叶酸，可多吃菠菜、芦笋等天然叶酸食物',c:'可能出现孕吐，饮食清淡、避免油腻'},6:{d:'想吃什么就吃点什么，以能吃下为先',e:'散步和简单拉伸即可',n:'叶酸+鸡蛋牛奶等优质蛋白',c:'胚胎发育关键期，别熬夜、别太累'},7:{d:'少食多餐，可吃全麦、香蕉等缓解孕吐',e:'每天散步约20分钟',n:'坚持补充叶酸',c:'避免生冷食物；孕吐严重到吃不下、脱水要及时就医'},8:{d:'食物多样化，蔬果+优质蛋白',e:'散步等低强度活动',n:'叶酸+适量奶制品补钙',c:'避免染发、美甲等接触刺激性化学品'},9:{d:'清淡少油，补充水分',e:'散步，准备开始孕期瑜伽',n:'适量吃海带、紫菜补充碘',c:'快要第一次正式产检啦（确认胎心胎芽）'},10:{d:'多喝牛奶、吃豆制品补钙',e:'适度散步，避免久站',n:'继续叶酸/复合维生素',c:'动作放缓，避免突然弯腰下蹲'},11:{d:'吃瘦红肉等含铁食物',e:'散步+轻柔拉伸',n:'可咨询医生换含铁的孕期复合维生素',c:'NT检查（11~13周+6）临近，记得预约'},12:{d:'均衡饮食，蛋白质要吃够',e:'散步、放松练习',n:'继续补充叶酸/复合维生素',c:'做NT检查并医院建档，孕吐通常开始减轻'},13:{d:'适量增加鱼禽蛋瘦肉',e:'孕期瑜伽、游泳（条件允许时）',n:'开始重视补钙（每天800~1000mg）',c:'进入相对稳定的孕中期，可适度安排出行'},14:{d:'优质蛋白+蔬果搭配',e:'每天中等强度活动约30分钟',n:'钙+铁',c:'按医生安排进行产检'},15:{d:'多吃含铁食物',e:'散步为主，少爬陡梯',n:'补充钙和维生素D',c:'皮肤可能变敏感，注意防晒保湿'},16:{d:'清淡少盐，预防水肿',e:'孕期瑜伽、快走',n:'钙、铁',c:'唐氏筛查（15~20周）临近，记得预约'},17:{d:'优质蛋白要充足',e:'适度运动控制体重增长',n:'钙+铁',c:'可以开始胎教啦：和宝宝说话、听舒缓音乐'},18:{d:'少食多餐防胃灼热',e:'饭后散步助消化',n:'可咨询医生补充DHA（深海鱼、核桃）',c:'体重增长控制在每周约0.3~0.5kg'},19:{d:'均衡饮食，粗细搭配',e:'运动时避免长时间平躺',n:'钙、铁继续',c:'可能开始感受到胎动，记得记录这份惊喜'},20:{d:'蛋白质和钙要充足',e:'散步等温和运动',n:'继续孕期复合维生素',c:'大排畸（四维彩超，20~24周）要提前预约'},21:{d:'多吃高纤维食物防便秘',e:'散步+凯格尔运动',n:'多喝水，钙要够',c:'选舒服的睡姿，建议多左侧卧'},22:{d:'控糖控油，水果甜食适量',e:'孕期瑜伽、散步',n:'注意补铁防贫血',c:'按时产检，关注血压和体重'},23:{d:'优质蛋白充足',e:'适度运动，不提重物不憋气',n:'钙+维生素D',c:'可能腿抽筋，注意腿部保暖和拉伸'},24:{d:'少食多餐，控制甜食',e:'每天散步20~30分钟',n:'钙+铁',c:'糖耐检查（24~28周）临近，记得预约'},25:{d:'按糖耐结果调整饮食',e:'轻量运动，别太累',n:'钙、铁继续',c:'开始留意胎动的规律'},26:{d:'清淡少盐',e:'散步、瑜伽',n:'多吃含铁食物',c:'留意水肿和血压变化'},27:{d:'均衡饮食，少精制糖',e:'适度运动为顺产打基础',n:'DHA、钙',c:'孕中期接近尾声，产检别漏'},28:{d:'子宫变大顶胃，更要少食多餐',e:'散步，别过度劳累',n:'铁、钙',c:'进入孕晚期，从今天起每天数胎动'},29:{d:'优质蛋白+蔬果',e:'散步+练习呼吸放松',n:'钙、铁',c:'偶有假性宫缩（肚子发紧）属正常，多休息'},30:{d:'蛋白质要充足',e:'可以上孕妇课学习分娩呼吸',n:'别大补，控制体重',c:'产检频率增加，约每两周一次'},31:{d:'多吃含铁食物',e:'适度散步',n:'钙、DHA',c:'胎动明显异常（过多或过少）要及时就医'},32:{d:'少食多餐',e:'避免久站久坐',n:'铁、钙',c:'可以开始准备待产包啦'},33:{d:'清淡均衡',e:'轻量活动，避免长途奔波',n:'继续孕期维生素',c:'留意破水、出血等异常信号'},34:{d:'蛋白质充足',e:'散步+凯格尔运动',n:'铁、钙',c:'36周起产检变每周一次并做胎心监护'},35:{d:'少糖少油',e:'适度活动助顺产',n:'不乱吃补品',c:'关注胎位，练习拉玛泽呼吸法'},36:{d:'少食多餐，宝宝下坠会更顶胃',e:'散步，量力而行',n:'钙、铁继续',c:'每周产检+胎心监护，注意临产征兆'},37:{d:'清淡好消化',e:'适度散步',n:'水分要喝够',c:'已足月，待产包和证件随身备好'},38:{d:'少食多餐，储备体力',e:'轻量活动',n:'均衡饮食',c:'见红、破水、规律宫缩都是临产信号，立即去医院'},39:{d:'吃有能量又好消化的食物',e:'多休息，适当走动',n:'水分充足',c:'放轻松，宝宝会挑最好的时间来见面'},40:{d:'同前，保持食欲',e:'多休息',n:'同前',c:'超过41周还没动静，要咨询医生是否需要催产'}};
 const CHEERS=['今天也是和宝宝一起努力的一天，你真棒！💪','每一次认真的记录，都是给宝宝最好的情书 💌','宝贝正在你的肚子里偷偷长大，为你骄傲 🌱','慢慢来，孕育是一场温柔的马拉松 🌸','你吃下的每一口营养，都变成了宝宝的能量 ✨','辛苦啦，孕期的每一天都值得被纪念 🎀','宝宝的心跳，是世界上最美妙的音乐 🎵','今天也要记得对自己好一点哦 🧸','你是最勇敢的妈妈，我们在为你加油 💖','小小的TA，正在努力长成大宝贝 🌟','孕期的你，浑身都闪着光 ✨','别担心，一切都刚刚好，宝宝很爱你 💕','深呼吸，感受宝宝的存在，这就是幸福 🌷','每一天的坚持打卡，都是爱的积累 ❤️'];
+/* 每日专属内容：[宝宝动态, 今日贴士] × 7天 */
+const DAY={
+4:[['受精卵正快速分裂，向子宫前进','继续补充叶酸，一天都别落下'],['胚泡准备着床，安家中','远离烟酒与二手烟'],['小家伙在“扎根”，神经管开始形成','如有轻微腹部拉扯感，多是着床信号，别紧张'],['胚胎盘形成，心脏蓝图启动','避免泡温泉、蒸桑拿等高温环境'],['胎盘开始发育，与你建立连接','用药一定先咨询医生'],['神经管闭合关键期，叶酸别停','早点睡，给小家伙安静的“工地”'],['HCG上升中，你可能容易犯困','疲倦是正常的，想休息就休息']],
+5:[['小心脏开始第一次“练习跳动”','孕吐苗头可能出现，能吃就吃'],['胚胎约芝麻大，努力生长中','床头放苏打饼干，晨起先吃一点'],['神经管发育成脑和脊髓','少量多次喝水，柠檬水也不错'],['循环系统开始搭建','避免生冷、未煮熟的食物'],['羊膜囊和卵黄囊守护着小家伙','散步20分钟，比躺着更解乏'],['胚胎尾渐消，越来越像人啦','情绪波动是激素作怪，放宽心'],['胎盘渐渐接管营养供应','叶酸继续，多吃深绿色蔬菜']],
+6:[['心脏已有节律地跳动','孕反高峰将至，清淡饮食是关键'],['面部特征开始萌芽','姜茶、苏打饼干能缓解恶心'],['手臂芽出现，像对小翅膀','不勉强吃大餐，重质不重量'],['小家伙约绿豆大，心脏却卖力工作','避免久闷环境，多通风'],['肠道发育中，器官“施工”繁忙','穿宽松舒适的衣物'],['大脑每分钟新增数十万神经元','午间小睡半小时补能量'],['小尾巴完全消失，更像人啦','孕吐严重到脱水要及时就医']],
+7:[['大脑快速扩容，头有点大','全麦、香蕉稳血糖缓孕反'],['手板脚板长出“小桨”','坚果适量加餐，补充好脂肪'],['心脏已分左右两腔','远离X光与化学试剂'],['小家伙约蓝莓大，器官齐备','开始用润肤油滋润肚皮'],['脐带忙碌地输送营养','听轻音乐，放松情绪'],['手指脚趾开始分化','不弯腰提重物'],['肾脏开始工作，会“小便”啦','预约首次正式产检（确认胎心胎芽）']],
+8:[['小家伙会微微蜷伸身体','奶类、豆制品加餐补钙'],['眼睑形成，盖住眼睛','每天一个蛋，优质蛋白'],['指尖变得更清晰','避免染发、美甲等刺激化学品'],['心脏泵血量日渐增加','饭后慢走助消化'],['约树莓大，在羊水里动来动去','情绪起伏正常，多和家人聊聊'],['味蕾原基出现','睡姿以舒适为主，侧卧仰卧皆可'],['主要器官都已亮相，进入精修期','继续远离烟酒与二手烟']],
+9:[['“小尾巴”完全退场','适量海带紫菜补碘'],['手指不再蹼状，会握小拳','清淡少盐，控制重口味'],['脚趾长得更分明','准备第一次产检建档材料'],['心脏四腔完成，跳动更有力','孕反渐达峰值，坚持就是胜利'],['约樱桃大，五官更立体','晨起温水一杯，肠道更顺畅'],['耳朵成形，很快就能听声','做做简单拉伸放松身体'],['肌肉发育，动作幅度变大','爸爸的陪伴是最好的安胎药']],
+10:[['重要器官基本发育完成','牛奶每天300-500ml补钙'],['指甲开始生长','瘦红肉补铁防贫血'],['会做更复杂的动作','动作放缓，避免突然弯腰下蹲'],['约金桔大，会喝羊水啦','开始和宝宝说说话'],['大脑飞速发育，头占一半','复合维生素继续'],['牙胚形成，未来一口好牙','晒10分钟太阳合成维D'],['肾脏能产生尿液','预约NT检查（11-13周+6）']],
+11:[['开始在羊水里“拳打脚踢”','动物肝脏、瘦肉适量补铁'],['手指能张开合拢','NT检查临近，提前预约'],['皮肤开始形成，仍透明','维C水果促进铁吸收'],['约无花果大，练习呼吸动作','不熬夜，给小家伙规律作息'],['外生殖器开始分化','开始写孕期日记，留下纪念'],['骨骼开始变硬','哼歌给宝宝听，心情美美'],['能感知到光了','保持愉快，宝宝也在感受你']],
+12:[['反射开始，触碰会躲','NT检查+建档，重要的一周'],['肠管收回腹腔','孕吐通常从此渐渐减轻'],['会握拳，可能吸上拇指','胃口渐好，仍要清淡均衡'],['约柠檬大，五官更清晰','复合维生素继续'],['甲状腺开始分泌激素','听舒缓音乐做胎教启蒙'],['声带形成','轻抚肚皮和宝宝互动'],['动作更协调','安排一次短途散步放松']],
+13:[['指纹开始形成','开始重视补钙800-1000mg'],['声带发育完全','进入孕中期，胃口回来啦'],['会微微转头','可适度安排出行散步'],['约豌豆荚大，进入稳定期','鱼禽蛋瘦肉优质蛋白加量'],['胎毛开始生长','防晒保湿，预防妊娠斑'],['会吞咽羊水“品味道”','翻翻孕产书，了解分娩知识'],['卵巢或睾丸发育中','拍张孕照纪念吧']],
+14:[['会做小表情了','每天中等强度活动约30分钟'],['能感知子宫里的光','蛋白+蔬果搭配更均衡'],['吸拇指技能解锁','钙+铁继续'],['约大柠檬大，骨骼变硬','按医生安排产检'],['胎毛帮助调节体温','试试孕妇瑜伽'],['会“小便”了','多和宝宝说话，他开始能听见'],['听觉渐形成','开始关注体重，每周固定称重']],
+15:[['听觉上线，能听见你的声音','唐筛（15-20周）预约提醒'],['皮肤薄但血管清晰','多吃含铁食物'],['会协调地翻身','补充钙和维生素D'],['约苹果大，关节灵活','少爬陡梯，多走平路'],['味蕾能辨甜苦','皮肤敏感，温和保湿'],['喜欢摸脐带玩','开始给宝宝讲小故事'],['骨骼积钙变硬','每周固定时间称重记录']],
+16:[['听觉更灵敏','清淡少盐，预防水肿'],['会做“翻跟头”动作','孕妇瑜伽、快走都适宜'],['循环系统高效运转','钙、铁继续'],['约牛油果大，表情丰富','留心第一次胎动的惊喜'],['眼睛能微微感光','选个舒服的孕妇枕'],['小手会抓握脐带','和宝宝同听一首歌，建立默契'],['神经系统进一步发育','不久坐久站，多动一动']],
+17:[['骨骼从软骨变硬骨','可以开始胎教：说话、读诗、听音乐'],['皮下脂肪开始堆积','适度运动控制体重增长'],['能听见你的心跳声','每天优质蛋白要吃够'],['约梨大，动作更有力','避免嘈杂环境'],['听力发育，怕太大声响','爸爸的低音炮互动也很重要'],['有了自己的睡眠清醒周期','注意坐姿，别驼背'],['羊水成了他的游乐场','继续固定时间称重']],
+18:[['开始打哈欠了','少食多餐防胃灼热'],['指纹完全成形','饭后散步助消化'],['能听见体外的声音','可咨询医生补充DHA'],['约红薯大，会打嗝啦','体重稳步增长即可，别猛补'],['耳朵长到指定位置','腿抽筋可垫高腿缓解'],['能分辨你的情绪','记下第一次胎动的感受'],['动作变大，可能感觉到胎动','预约大排畸（20-24周）']],
+19:[['感官发育进入高峰','均衡饮食，粗细搭配'],['能记住你的声音','运动时避免长时间平躺'],['胎脂开始覆盖保护皮肤','钙、铁继续'],['约芒果大，会协调翻身','可能感受到胎动，记录这份惊喜'],['腿长赶上身体比例','开始涂妊娠油按摩'],['吞咽羊水练习消化','和爸爸散步时跟宝宝聊天'],['大脑为嗅味听视划分区域','学学孕妇呼吸放松法']],
+20:[['有了自己的睡眠节律','大排畸（四维）预约提醒'],['会吞咽消化羊水','蛋白质和钙要充足'],['胎脂更厚了','继续孕期复合维生素'],['约香蕉大，动作更有力','散步等温和运动'],['女宝卵巢已有原始卵泡','开始留意胎动规律'],['能认出你的声音','夜间腿抽筋注意补钙保暖'],['心跳用听诊器都能听到','选舒服睡姿，多左侧卧']],
+21:[['动作更协调','多吃高纤维食物防便秘'],['眉毛眼睑长好了','散步+凯格尔运动'],['能品出羊水味道','多喝水，钙要够'],['约胡萝卜大，踢腿更带劲','左侧卧减轻下腔静脉压力'],['皮下脂肪渐长，更圆润','继续补铁防贫血'],['睡眠周期接近新生儿','给宝宝读读绘本'],['能感受到你的抚摸','换双舒适的平底鞋']],
+22:[['视觉发育，能感知强光','控糖控油，水果甜食适量'],['会做更多表情','孕期瑜伽、散步'],['胰腺发育，为出生后备','注意补铁防贫血'],['约木瓜大，握力变大','按时产检，关注血压体重'],['胎毛长齐','留意水肿与体重增长区别'],['开始积累棕色脂肪','放首舒缓音乐给宝宝听'],['能回应外界声音','开始留意待产用品']],
+23:[['听力相当不错了','优质蛋白要充足'],['能微微“看见”子宫的光','适度运动，不提重物不憋气'],['肺部发育血管','钙+维生素D继续'],['约大芒果大，动得有节奏','腿抽筋注意保暖和拉伸'],['皮肤由透明变红','少食多餐缓解胃部压力'],['能回应你的情绪和动作','和宝宝聊天，他懂你的心情'],['打嗝像有节奏的小跳动','预约糖耐（24-28周）']],
+24:[['肺部发育分支','糖耐临近，前一天按要求空腹'],['会微微睁眼','少食多餐，控制甜食'],['大脑快速生长','每天散步20-30分钟'],['约玉米大，占地更大','钙+铁继续'],['生存能力渐强','开始留意胎动规律'],['能感受你走路的节奏','左侧卧睡更舒服'],['胎动更有力，会鼓小包','让爸爸也摸摸胎动']],
+25:[['脂肪稳步积累','按糖耐结果调整饮食'],['眼睛会睁开了','轻量运动，别太累'],['睡眠清醒周期固定','钙、铁继续'],['约花菜大，爱在羊水里玩','每天数胎动，留意规律'],['记忆力渐形成','气短就少食多餐'],['能认出爸爸的低音','抬高下肢预防水肿'],['动作更有目的性','继续给宝宝说话读书']],
+26:[['眼睛能睁开感知光','清淡少盐'],['能回应外界声音','散步、瑜伽'],['肺泡开始发育','多吃含铁食物'],['约生菜大，动作更有力','留意水肿和血压变化'],['大脑进入快速发育期','产检按时，别漏'],['能感受你大笑的震动','列个待产包清单'],['胎动次数增多','保持规律作息']],
+27:[['能睁眼看了','均衡饮食，少精制糖'],['会微微调节体温','适度运动为顺产打基础'],['大脑活动活跃','DHA、钙继续'],['约卷心菜大，进入晚孕倒计时','孕中期尾声，产检别漏'],['睡眠清醒更分明','学学分娩知识和呼吸法'],['记住常放的旋律','胎动异常及时就医'],['胎动姿势多变','给宝宝起个小名多叫叫']],
+28:[['会眨眼了','从今天起每天数胎动'],['能微微控制体温','散步别过度劳累'],['睡觉时可能做梦','铁、钙继续'],['约茄子大，进入孕晚期','少食多餐，子宫顶着胃'],['头开始朝下（还可能变）','学会分辨假性宫缩'],['皮下脂肪渐多，更可爱','开始准备待产包'],['能回应妈妈的情绪','产检频率将增加']],
+29:[['眼睛能聚焦','优质蛋白+蔬果'],['骨骼变硬但颅骨软','散步+练习呼吸放松'],['会微微控制头的方向','钙、铁继续'],['约小南瓜大，翻身频繁','偶有假性宫缩属正常，多休息'],['指甲长好了','留意胎动规律'],['能感受抚摸并回应','左侧卧改善胎盘供血'],['肺部进一步成熟','开始了解分娩医院信息']],
+30:[['大脑沟回增多','蛋白质要充足'],['能微微分辨明暗','可以上孕妇课学分娩呼吸'],['皮下脂肪渐满，皱纹变少','别大补，控制体重'],['约大白菜大，占地大但有力','产检约每两周一次'],['头可能已朝下','留意下肢水肿'],['能回应你的声音','待产包物品列清单'],['羊水相对变少','保持好心情，多陪伴']],
+31:[['会转头了','多吃含铁食物'],['脂肪加速积累，更圆润','适度散步'],['能微微看见东西','钙、DHA'],['约椰子大，占满大半子宫','胎动明显异常要及时就医'],['五感全部上线','睡姿舒适为主，左侧更佳'],['记住你的声音和常放的音乐','减少长途奔波'],['胎动幅度大，可能顶得你睡不好','和家人讨论分娩计划']],
+32:[['指甲长齐了','少食多餐'],['皮下脂肪充足，皮肤光滑','避免久站久坐'],['多数宝宝头朝下啦','铁、钙继续'],['约南瓜大，练习呼吸动作','可以开始准备待产包'],['免疫系统发育','留意宫缩与胎动'],['能回应外界光线','学学新生儿护理知识'],['动作是翻身加拳打脚踢','产检按时，开始胎心监护']],
+33:[['骨骼大多变硬','清淡均衡'],['会协调吸吮和吞咽','轻量活动，避免长途奔波'],['睡觉时间变长','继续孕期维生素'],['约菠萝大，继续攒脂肪','留意破水、出血等异常信号'],['头可能入盆（部分妈妈）','数胎动，每天别偷懒'],['能感受你走路的节奏','准备好待产用品'],['活动空间小但力气不小','保持充足睡眠']],
+34:[['胎脂渐脱落','蛋白质要充足'],['肺部基本成熟','散步+凯格尔运动'],['多数宝宝头位固定','铁、钙继续'],['约哈密瓜大，继续增重','36周起产检每周一次+胎心监护'],['指甲长好了','关注胎位，练习拉玛泽呼吸'],['能分辨白天黑夜','别独自出远门'],['胎动更像蠕动','和家人确认陪产方案']],
+35:[['皮下脂肪相当饱满','少糖少油'],['肾脏发育完全','适度活动助顺产'],['肝脏能处理部分废物','不乱吃补品'],['约蜜瓜大，头可能入盆','关注胎位'],['头位更固定','练习拉玛泽呼吸法'],['对你的情绪更敏感','确认分娩医院与路线'],['胎动幅度小但次数应如常','待产包放显眼位置']],
+36:[['基本 ready 啦','少食多餐，宝宝下坠更顶胃'],['胎脂大多脱落','散步，量力而行'],['头更固定入盆','钙、铁继续'],['约罗马生菜大，等待见面时机','每周产检+胎心监护，注意临产征兆'],['吸吮反射成熟','分辨见红、破水、规律宫缩'],['能感受你的期待','确认待产物品与证件'],['胎头下降，你呼吸更顺畅','保持放松心态']],
+37:[['算“足月”啦','清淡好消化'],['器官基本成熟','适度散步'],['每天约长30g','水分要喝够'],['约冬瓜大，头位固定','已足月！待产包证件随身带'],['肺部准备好第一口呼吸','留意宫缩频率'],['会协调吸吮吞咽呼吸','家人保持随时待命'],['活动空间小但仍有规律','睡好觉，储备体力']],
+38:[['胎脂大多脱落','少食多餐，储备体力'],['器官全部就绪','轻量活动'],['胎盘仍在供能','均衡饮食'],['约韭葱大，继续增重','见红、破水、规律宫缩立即去医院'],['头牢牢入盆','每天数胎动'],['可能更安静，在攒力气','别焦虑，宝宝会挑好时间'],['等待宫缩信号','确认联系人与车辆']],
+39:[['脂肪充足，皮肤红润','吃有能量又好消化的'],['肺部完全成熟','多休息，适当走动'],['随时准备见世界','水分充足'],['约西瓜大，头位固定','放轻松，宝宝会挑最好的时间来'],['心跳有力','留意临产信号'],['可能突然“发动”','每天练习呼吸法'],['胎动似蠕动，留意规律','手机保持有电']],
+40:[['完全 ready','同前，保持食欲'],['头牢牢入盆','多休息'],['约小南瓜大，等待时机','超41周没动静要咨询医生'],['胎盘渐老化仍在工作','留意胎动与宫缩'],['可能给你小惊喜','随时去医院'],['胎动仍要数','期待与小家伙见面 💕']]
+};
 function renderTips(){
   const g=gest();const wk=Math.max(4,Math.min(40,g.w));
   const cheer=CHEERS[g.dd%CHEERS.length];
   const b=BABY[wk];const t=TIPS[wk];
+  const day=(DAY[wk]||[])[g.d]||['',''];
   $('#sec-tips').innerHTML=`
     <div class="encourage">${cheer}</div>
+    <div class="card"><h3>🌸 今日专属 · 孕${g.w}周+${g.d}天</h3><div class="tips-block">
+      <div class="tips-item"><span class="ic">👶</span><div><b>宝宝动态：</b>${day[0]}</div></div>
+      <div class="tips-item"><span class="ic">💡</span><div><b>今日贴士：</b>${day[1]}</div></div>
+    </div></div>
     <div class="card"><h3>👶 今天的小宝宝</h3>
       <div class="baby-size"><div class="baby-emoji">${b[0]}</div>
       <div class="baby-info"><b>孕${g.w}周+${g.d}天 · 像${b[3]}</b><br>身长约 ${b[1]} · 体重 ${b[2]}<br>${g.w<13?'正处于器官分化的关键期，稳稳地长大中':g.w<28?'小家伙正在快速长大，越来越活泼啦':'宝宝在为出生做最后的准备，期待见面！'}</div></div></div>
@@ -548,6 +661,170 @@ function renderTips(){
       <div class="tips-item"><span class="ic">💊</span><div><b>营养补充：</b>${t.n}</div></div>
       <div class="tips-item"><span class="ic">⚠️</span><div><b>注意：</b>${t.c}</div></div>
     </div><p class="tip">* 以上为公开孕产科普信息汇总，仅供参考；具体情况请遵医嘱。</p></div>`;
+}
+
+/* ================= 六、体重管理 ================= */
+const WSQL=`create table if not exists public.weights (
+  id bigint generated always as identity primary key,
+  date date not null unique,
+  jin numeric(5,1) not null,
+  created_at timestamptz not null default now()
+);
+alter table public.weights enable row level security;
+drop policy if exists "weights_anon_all" on public.weights;
+create policy "weights_anon_all" on public.weights
+  for all to anon using (true) with check (true);`;
+/* 中国营养学会《中国妇女妊娠期体重监测与评价》：总增重(斤)、孕中晚期每周增重推荐(斤/周) */
+const WG=[{max:18.5,label:'低体重',tot:[22,32],wk:[0.74,1.12]},{max:24,label:'正常',tot:[16,28],wk:[0.52,0.96]},{max:28,label:'超重',tot:[14,22],wk:[0.44,0.74]},{max:99,label:'肥胖',tot:[10,18],wk:[0.30,0.60]}];
+function wCat(){if(!S.heightCm||!S.preJin)return null;const m=S.heightCm/100;const bmi=(S.preJin/2)/(m*m);for(const c of WG)if(bmi<c.max)return Object.assign({bmi},c);return Object.assign({bmi},WG[3])}
+const wWeek=date=>diffDays(S.lmp,date)/7;
+const bandLow=(w,cat)=>w<=13?S.preJin:S.preJin+cat.wk[0]*(w-13);
+const bandHigh=(w,cat)=>w<=13?S.preJin+4:S.preJin+4+cat.wk[1]*(w-13);
+function wRange(){
+  const g=gest();
+  if(S.wPeriod==='4w')return[Math.max(0,g.w-4),g.w+1];
+  if(S.wPeriod==='8w')return[Math.max(0,g.w-8),g.w+1];
+  let s=4;S.weights.forEach(r=>s=Math.min(s,Math.max(0,Math.floor(wWeek(r.date)))));
+  return[s,41];
+}
+function wSlope(list){
+  if(list.length<2)return null;
+  const t0=parseISO(list[0].date).getTime();
+  const xs=list.map(r=>(parseISO(r.date).getTime()-t0)/864e5/7),ys=list.map(r=>r.jin);
+  const n=xs.length,mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;
+  let num=0,den=0;for(let i=0;i<n;i++){num+=(xs[i]-mx)*(ys[i]-my);den+=(xs[i]-mx)*(xs[i]-mx)}
+  return den?num/den:null;
+}
+function wChart(pts,range,cat){
+  const[s,e]=range,W=340,H=200,L=42,R=8,T=10,B=24;
+  const ys=[];pts.forEach(p=>ys.push(p.jin));
+  if(cat)for(let w=s;w<=e;w++)ys.push(bandLow(w,cat),bandHigh(w,cat));
+  if(!ys.length)ys.push(100,120);
+  let mn=Math.min(...ys),mx=Math.max(...ys);const pad=Math.max(2,(mx-mn)*.12);mn-=pad;mx+=pad;
+  const X=w=>L+(w-s)/((e-s)||1)*(W-L-R),Y=v=>T+(mx-v)/((mx-mn)||1)*(H-T-B);
+  let g='<svg class="wchart" viewBox="0 0 340 200">';
+  for(let i=0;i<4;i++){const v=mn+(mx-mn)*i/3;g+=`<line x1="${L}" y1="${Y(v)}" x2="${W-R}" y2="${Y(v)}" stroke="#f5e3ea" stroke-width="1"/><text x="${L-4}" y="${Y(v)+3}" text-anchor="end">${v.toFixed(1)}</text>`}
+  const step=(e-s)<=10?1:((e-s)<=22?2:4);
+  for(let w=Math.ceil(s/step)*step;w<=e;w+=step)g+=`<text x="${X(w)}" y="${H-8}" text-anchor="middle">${w}周</text>`;
+  if(cat){
+    let hi='',lo='',ph='',pl='';
+    for(let w=s;w<=e;w++){const a=`${X(w)},${Y(bandHigh(w,cat))} `,b2=`${X(w)},${Y(bandLow(w,cat))} `;hi+=a;lo=b2+lo;ph+=a;pl+=b2}
+    g+=`<polygon points="${hi}${lo}" fill="#f8a5c2" opacity=".16"/>`;
+    g+=`<polyline points="${ph}" fill="none" stroke="#ef7ba3" stroke-width="1" stroke-dasharray="4 4" opacity=".55"/>`;
+    g+=`<polyline points="${pl}" fill="none" stroke="#ef7ba3" stroke-width="1" stroke-dasharray="4 4" opacity=".55"/>`;
+  }
+  if(pts.length){
+    g+=`<polyline points="${pts.map(p=>`${X(wWeek(p.date))},${Y(p.jin)}`).join(' ')}" fill="none" stroke="#ef7ba3" stroke-width="2.5" stroke-linecap="round"/>`;
+    pts.forEach(p=>g+=`<circle cx="${X(wWeek(p.date))}" cy="${Y(p.jin)}" r="3.5" fill="#fff" stroke="#ef7ba3" stroke-width="2"/>`);
+  }
+  return g+'</svg>';
+}
+function renderWeight(){
+  const sec=$('#sec-weight');const g=gest();const cat=wCat();
+  if(!S.weightsOk){
+    sec.innerHTML=`<div class="card"><h3>⚖️ 体重管理</h3>
+      <div class="empty" style="text-align:left;padding:6px 0">体重功能还未初始化：请打开 Supabase → SQL Editor → New query，粘贴运行以下 SQL（仅需一次），然后点「重试」：</div>
+      <textarea readonly style="min-height:170px;font-size:11.5px;line-height:1.5">${WSQL}</textarea>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="pink-btn" onclick="copyWSql()">📋 复制SQL</button><button class="ghost-btn" onclick="retryWeights()">🔄 重试</button></div></div>`;
+    return;
+  }
+  const range=wRange();const[sW,eW]=range;
+  const pts=S.weights.filter(r=>{const w=wWeek(r.date);return w>=sW&&w<=eW}).sort((a,b)=>a.date<b.date?-1:1);
+  const all=S.weights;
+  const cur=all.length?all[all.length-1]:null;
+  const periodGain=pts.length>=2?pts[pts.length-1].jin-pts[0].jin:null;
+  const slope=wSlope(pts);
+  const span=pts.length>=2?diffDays(pts[0].date,pts[pts.length-1].date):0;
+  let rateHtml='';
+  if(!cat)rateHtml='<div class="empty">请先在 ⚙️ 设置中填写「身高、孕前体重」，即可开启增重速度评估</div>';
+  else if(g.w<13)rateHtml='<div class="empty">孕早期体重变化小，增重速度评估从孕中期（13周后）开始</div>';
+  else if(slope===null||span<7)rateHtml='<div class="empty">数据不足：需所选时段内至少 2 次、跨越 7 天的称重；单次称重不作判断</div>';
+  else{
+    const[rl,rh]=cat.wk;
+    const st=slope<rl?'slow':slope>rh?'fast':'ok';
+    const badge=st==='ok'?'<span class="w-badge ok">在建议范围内</span>':st==='fast'?'<span class="w-badge fast">增重偏快</span>':'<span class="w-badge slow">增重偏慢</span>';
+    const maxV=rh*1.6;
+    const segL=rl/maxV*100,segW=(rh-rl)/maxV*100,knob=Math.max(0,Math.min(maxV,slope))/maxV*100;
+    const adv=st==='ok'?'节奏很好！继续保持均衡饮食与规律作息 💖':st==='fast'?'建议控制添加糖、油脂与煎炸食物，保持适度运动；若持续偏快，产检时咨询医生。':'建议适当增加优质蛋白与主食能量，少食多餐保证营养；如伴严重孕吐或食欲差，请咨询医生。';
+    rateHtml=`<div style="display:flex;justify-content:space-between;align-items:center"><div><span style="font-size:24px;font-weight:800">${slope.toFixed(2)}</span><span style="font-size:13px;color:var(--text-light)"> 斤/周</span></div>${badge}</div>
+    <div style="text-align:right;font-size:12.5px;color:var(--text-light);margin-top:2px">建议 ${rl.toFixed(2)}–${rh.toFixed(2)} 斤/周</div>
+    <div class="w-track"><div class="seg2" style="left:${segL}%;width:${segW}%"></div><div class="knob" style="left:${knob}%"></div></div>
+    <div class="tip">依据所选时段 ${pts.length} 次称重 · 覆盖 ${span} 天；单次称重不作判断 · 参考《中国妇女妊娠期体重监测与评价》</div>
+    <div class="tip" style="color:var(--pink-deep)">${adv}</div>`;
+  }
+  let refHtml='';
+  if(cat){
+    const cw=Math.min(41,Math.max(0,g.w+g.d/7));
+    const lo=bandLow(cw,cat),hi2=bandHigh(cw,cat);
+    const pos=cur?(cur.jin>=lo&&cur.jin<=hi2?'<span class="w-badge ok">最新记录：位于参考带内</span>':cur.jin>hi2?'<span class="w-badge fast">最新记录：高于参考带</span>':'<span class="w-badge slow">最新记录：低于参考带</span>'):'';
+    let proj='';
+    if(slope!==null&&cur&&g.w<40){const projGain=(cur.jin-S.preJin)+slope*(40-cw);proj=`<div class="tip">若保持当前速度，预计分娩时累计增重约 <b>${projGain.toFixed(1)} 斤</b>（建议总增重 ${cat.tot[0]}–${cat.tot[1]} 斤）</div>`}
+    refHtml=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-size:13px">孕${g.w}周+${g.d}天估算参考</span>${pos}</div>
+    <div style="font-size:22px;font-weight:800;color:var(--pink-deep)">${lo.toFixed(1)}–${hi2.toFixed(1)} <span style="font-size:13px">斤</span></div>
+    <div class="tip">根据孕前体重与当前孕周估算 · 建议结合整体趋势查看</div>
+    <div class="w-stats" style="margin-top:10px"><div><div class="n" style="font-size:16px">${cat.bmi.toFixed(1)}</div><div class="u">孕前BMI · ${cat.label}</div></div><div><div class="n" style="font-size:16px">${cat.tot[0]}–${cat.tot[1]}</div><div class="u">孕期总增重目标(斤)</div></div></div>${proj}`;
+  }else{
+    refHtml='<div class="empty">请先填写身高与孕前体重，才能计算BMI与增重目标<br><button class="ghost-btn" style="margin-top:8px" onclick="openSettings()">去设置</button></div>';
+  }
+  let chartHtml;
+  if(!all.length)chartHtml='<div class="empty">还没有体重记录，在下方记下第一笔吧~</div>';
+  else if(!pts.length)chartHtml='<div class="empty">所选时段暂无体重记录</div>';
+  else chartHtml=wChart(pts,range,cat);
+  const periodLabel=S.wPeriod==='4w'?'近4周':S.wPeriod==='8w'?'近8周':'全孕期';
+  let listHtml='';
+  [...all].reverse().forEach((r,i)=>{
+    const prev=all[all.length-2-i];
+    const df=prev?(r.jin-prev.jin):null;
+    const gw=wWeek(r.date);
+    listHtml+=`<div class="w-rec"><span class="d">${fmtCN(r.date)} <span class="df">${gw>=0?`· 孕${Math.floor(gw)}周+${Math.floor(gw%7)}天`:''}</span></span>
+      <span class="v">${r.jin.toFixed(1)}斤</span>
+      <span class="df">${df===null?'':(df>=0?'+':'')+df.toFixed(1)}</span>
+      <button class="mini-btn danger" onclick="delWeight(${r.id})">删除</button></div>`;
+  });
+  sec.innerHTML=`
+  <div class="card"><h3>⚖️ 体重趋势 <span style="font-size:12px;color:var(--text-light);font-weight:400">孕${Math.max(0,Math.floor(sW))}—${eW}周</span></h3>
+    <div class="seg"><button class="${S.wPeriod==='4w'?'on':''}" onclick="setWPeriod('4w')">近4周</button><button class="${S.wPeriod==='8w'?'on':''}" onclick="setWPeriod('8w')">近8周</button><button class="${S.wPeriod==='all'?'on':''}" onclick="setWPeriod('all')">全孕期</button></div>
+    <div class="w-legend"><span>—○— 实际体重</span>${cat?'<span>- - - 估算参考轨迹</span>':''}</div>
+    ${chartHtml}
+    <div class="w-stats">
+      <div><div class="n">${S.preJin?S.preJin.toFixed(1):'--'}</div><div class="u">孕前(斤)</div></div>
+      <div><div class="n">${cur?cur.jin.toFixed(1):'--'}</div><div class="u">当前(斤)</div></div>
+      <div><div class="n">${cur&&S.preJin?((cur.jin-S.preJin>=0?'+':'')+(cur.jin-S.preJin).toFixed(1)):'--'}</div><div class="u">累计增重(斤)</div></div>
+    </div>
+    <div class="tip">所选时段增重（${periodLabel}）：${periodGain===null?'--':(periodGain>=0?'+':'')+periodGain.toFixed(1)+' 斤'}</div>
+  </div>
+  <div class="card"><h3>📈 近期增重速度</h3>${rateHtml}</div>
+  <div class="card"><h3>📖 参考依据</h3>${refHtml}</div>
+  <div class="card"><h3>📝 体重记录</h3>
+    <div class="add-row"><input type="date" id="wDate" class="w-inp" value="${S.date}"><input type="number" id="wJin" class="w-inp" step="0.1" min="40" max="300" placeholder="体重(斤)" style="flex:1"><button class="pink-btn" onclick="addWeight()">记录</button></div>
+    <div style="margin-top:6px">${listHtml||'<div class="empty">暂无记录</div>'}</div>
+  </div>`;
+}
+function setWPeriod(p){S.wPeriod=p;renderWeight()}
+async function addWeight(){
+  const d=$('#wDate').value;const v=parseFloat($('#wJin').value);
+  if(!d)return toast('请选择日期');
+  if(!v||v<40||v>300)return toast('请输入合理体重（40–300斤）');
+  const{error}=await sb.from('weights').upsert({date:d,jin:v},{onConflict:'date'});
+  if(error)return toast('保存失败：'+error.message);
+  const{data}=await sb.from('weights').select('*').order('date');
+  S.weights=(data||[]).map(r=>({id:r.id,date:r.date,jin:+r.jin}));
+  toast('已记录 ✓');renderWeight();
+}
+async function delWeight(id){
+  if(!confirm('删除这条体重记录吗？'))return;
+  const{error}=await sb.from('weights').delete().eq('id',id);
+  if(error)return toast('删除失败');
+  S.weights=S.weights.filter(r=>r.id!==id);renderWeight();
+}
+function copyWSql(){
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(WSQL).then(()=>toast('已复制 ✓'));
+  else{const ta=document.querySelector('#sec-weight textarea');ta.select();document.execCommand('copy');toast('已复制 ✓')}
+}
+async function retryWeights(){
+  const ok=await loadAll();
+  if(ok&&S.weightsOk){renderCurrent();toast('体重功能已就绪 ✓')}
+  else toast('仍不可用，请确认SQL已运行');
 }
 
 /* ================= 日历 ================= */
@@ -561,10 +838,11 @@ function renderCalendar(){
   const startOff=(parseISO(first).getDay()+7)%7;
   for(let i=0;i<startOff;i++)h+='<div class="cal-day other"></div>';
   const days=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
+  const wSet=new Set(S.weights.map(r=>r.date));
   for(let i=1;i<=days;i++){
     const d=iso(new Date(m.getFullYear(),m.getMonth(),i));
     const cls=['cal-day',d===today?'today':'',d===S.date?'sel':''].join(' ');
-    const dots=(S.checkupDates.has(d)?'<span class="dot cup"></span>':'')+(checkinDone(d)?'<span class="dot ok"></span>':'');
+    const dots=(S.checkupDates.has(d)?'<span class="dot cup"></span>':'')+(S.dailyDates.has(d)?'<span class="dot daily"></span>':'')+(wSet.has(d)?'<span class="dot wt"></span>':'')+(checkinDone(d)?'<span class="dot ok"></span>':'');
     h+=`<div class="${cls}" onclick="closeModal('calModal');setDate('${d}')">${i}<span class="dots">${dots}</span></div>`;
   }
   $('#calGrid').innerHTML=h;
@@ -573,12 +851,16 @@ function renderCalendar(){
 /* ================= 设置 / 云端连接 / 备份 ================= */
 function openSettings(){
   $('#set-lmp').value=S.lmp;$('#set-pwd').value='';
+  $('#set-height').value=S.heightCm||'';$('#set-prew').value=S.preJin||'';
   const cfg=LS.get('sb')||{};$('#set-url').value=cfg.url||'';$('#set-key').value=cfg.key||'';
   $('#setModal').classList.remove('hidden');
 }
 async function saveSettings(){
   const lmp=$('#set-lmp').value;const pwd=$('#set-pwd').value.trim();
+  const ht=parseFloat($('#set-height').value);const pw=parseFloat($('#set-prew').value);
   if(lmp&&lmp!==S.lmp){const{error}=await sb.from('config').upsert({key:'lmp',value:lmp});if(!error)S.lmp=lmp;else toast('末次月经保存失败')}
+  if(ht&&ht>0){const{error}=await sb.from('config').upsert({key:'height',value:String(ht)});if(!error)S.heightCm=ht;else toast('身高保存失败')}
+  if(pw&&pw>0){const{error}=await sb.from('config').upsert({key:'preweight',value:String(pw)});if(!error)S.preJin=pw;else toast('孕前体重保存失败')}
   if(pwd){if(pwd.length<4)return toast('密码至少4位');LS.set('pwd',pwd);toast('管理员密码已更新')}
   renderDateNav();renderCurrent();closeModal('setModal');toast('设置已保存 ✓');
 }
@@ -596,17 +878,56 @@ async function saveCloud(isUpdate){
 async function exportData(){
   toast('正在导出…');
   const[a,b,c,d]=await Promise.all([sb.from('config').select('*'),sb.from('check_items').select('*'),sb.from('check_answers').select('*'),sb.from('records').select('*')]);
-  const data={exportAt:new Date().toISOString(),config:a.data,check_items:b.data,check_answers:c.data,records:d.data};
+  let w=[];try{const wr=await sb.from('weights').select('*');w=wr.data||[]}catch(e){}
+  const data={exportAt:new Date().toISOString(),config:a.data,check_items:b.data,check_answers:c.data,records:d.data,weights:w};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const aEl=document.createElement('a');aEl.href=URL.createObjectURL(blob);aEl.download=`徐花花孕期日记备份-${iso(new Date())}.json`;aEl.click();
   toast('备份文件已下载，建议存到网盘');
 }
+
+/* ================= 数据导入 ================= */
+const chunk=(a,n)=>{const r=[];for(let i=0;i<a.length;i+=n)r.push(a.slice(i,i+n));return r};
+async function importData(file){
+  if(!file)return;
+  let data;try{data=JSON.parse(await file.text())}catch(e){return toast('解析失败，请选择JSON备份文件')}
+  if(!data||typeof data!=='object'||!Array.isArray(data.records))return toast('不是有效的备份文件');
+  const n=a=>(a&&a.length)||0;
+  if(!confirm(`备份时间：${data.exportAt?new Date(data.exportAt).toLocaleString():'未知'}\n包含：${n(data.check_items)} 条打卡项目 / ${n(data.check_answers)} 条打卡记录 / ${n(data.records)} 条每日与孕检记录 / ${n(data.weights)} 条体重记录\n⚠️ 导入会清空并覆盖当前对应数据，且无法撤销，确定继续吗？`))return;
+  toast('导入中…');
+  try{
+    await sb.from('check_answers').delete().not('date','is',null);
+    await sb.from('records').delete().not('date','is',null);
+    await sb.from('check_items').delete().not('id','is',null);
+    await sb.from('config').delete().not('key','is',null);
+    try{await sb.from('weights').delete().not('id','is',null)}catch(e){}
+    for(const c of chunk((data.config||[]).map(r=>({key:r.key,value:r.value})),200)){const{error}=await sb.from('config').upsert(c);if(error)throw error}
+    const map={};
+    for(const it of (data.check_items||[]).slice().sort((a,b)=>(a.sort||0)-(b.sort||0))){
+      const{data:nd,error}=await sb.from('check_items').insert({category:it.category,title:it.title,sort:it.sort,active:it.active}).select();
+      if(error)throw error;map[it.id]=nd[0].id;
+    }
+    const ans=(data.check_answers||[]).filter(r=>map[r.item_id]).map(r=>({date:r.date,item_id:map[r.item_id],value:r.value}));
+    for(const c of chunk(ans,500)){const{error}=await sb.from('check_answers').upsert(c);if(error)throw error}
+    for(const c of chunk((data.records||[]).map(({id,...rest})=>rest),200)){const{error}=await sb.from('records').insert(c);if(error)throw error}
+    try{for(const c of chunk((data.weights||[]).map(r=>({date:r.date,jin:+r.jin})),200)){const{error}=await sb.from('weights').upsert(c,{onConflict:'date'});if(error)throw error}}catch(e){toast('weights表未初始化，体重数据已跳过')}
+    toast('导入完成，正在刷新…');setTimeout(()=>location.reload(),900);
+  }catch(e){toast('导入失败：'+e.message)}
+}
+
+/* ================= 照片浏览增强 ================= */
+const LB_REG=[];let LB={list:[],idx:0};
+const lbGroup=urls=>{LB_REG.push(urls);return LB_REG.length-1};
+(function(){let x0=null;const el=$('#lightbox');
+  el.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
+  el.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(dx>40)lbShift(-1);else if(dx<-40)lbShift(1);x0=null},{passive:true});
+})();
 
 /* ================= 启动 ================= */
 async function boot(){
   if(!initSb()){$('#setup').classList.remove('hidden');return}
   $('#app').classList.remove('hidden');$('#adminBtn').classList.remove('hidden');
   const ok=await loadAll();if(!ok)return;
+  $('#offlineBar').classList.toggle('hidden',!S.offline);
   renderDateNav();renderCurrent();
 }
 boot();
