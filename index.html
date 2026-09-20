@@ -35,9 +35,8 @@ header{background:linear-gradient(135deg,#f8a5c2,#fbc6d8 60%,#ffd8c2);padding:14
 input[type=date]{border:none;background:transparent;font-size:15px;color:var(--text)}
 
 /* ===== 标签页 ===== */
-.tabs{display:flex;gap:6px;padding:12px 12px 0;overflow-x:auto;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tab{flex-shrink:0;padding:8px 13px;border-radius:16px;background:#fff;font-size:13.5px;font-weight:600;color:var(--text-light);box-shadow:0 2px 6px rgba(239,123,163,.08);white-space:nowrap}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px 12px 0}
+.tab{padding:8px 2px;border-radius:16px;background:#fff;font-size:12.5px;font-weight:600;color:var(--text-light);box-shadow:0 2px 6px rgba(239,123,163,.08);white-space:nowrap;text-align:center;overflow:hidden;text-overflow:ellipsis}
 .tab.on{background:var(--pink-deep);color:#fff}
 main{padding:12px}
 
@@ -94,6 +93,19 @@ main{padding:12px}
 .w-rec .d{flex:1}
 .w-rec .v{font-weight:700}
 .w-rec .df{font-size:11.5px;color:var(--text-light)}
+.pnav{display:flex;justify-content:space-between;align-items:center;margin:8px 0 2px}
+.pnav button,.mnav button{width:30px;height:30px;border-radius:50%;background:#fdeef4;color:var(--pink-deep);font-size:16px}
+.pnav button:disabled,.mnav button:disabled{opacity:.35}
+.pnav span{font-size:12.5px;color:var(--text-light)}
+.mnav{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px}
+.mnav b{font-size:13.5px}
+.kbig{display:block;width:150px;height:150px;margin:18px auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9dc0,#ef5f96);color:#fff;font-size:26px;font-weight:800;box-shadow:0 0 0 14px #fdeef4;user-select:none}
+.kbig.run{width:132px;height:132px;font-size:30px;box-shadow:0 0 0 10px #fdeef4;margin:18px 0}
+.krow{display:flex;justify-content:space-around;font-size:13px;color:var(--text-light);margin-top:6px}
+.krow b{display:block;font-size:20px;color:var(--pink-deep);margin-top:2px}
+.tm-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.tm-row input{flex:1}
+.tm-row button{width:30px;height:30px;border-radius:8px;background:#fdeef4;color:var(--pink-deep);font-size:13px}
 .wchart{width:100%}
 .wchart text{font-size:9px;fill:var(--text-light)}
 .w-legend{display:flex;gap:14px;font-size:12px;color:var(--text-light);margin:4px 0 2px;flex-wrap:wrap}
@@ -221,19 +233,14 @@ textarea:focus{border-color:var(--pink)}
 
   <div id="offlineBar" class="offline hidden">📡 网络异常，当前展示上次缓存的数据</div>
 
-  <nav class="tabs" id="tabs">
-    <button class="tab on" data-t="checkin" onclick="switchTab('checkin')">✅ 每日打卡</button>
-    <button class="tab" data-t="reaction" onclick="switchTab('reaction')">👶 宝宝反应</button>
-    <button class="tab" data-t="weight" onclick="switchTab('weight')">⚖️ 体重管理</button>
-    <button class="tab" data-t="daily" onclick="switchTab('daily')">📝 每日记录</button>
-    <button class="tab" data-t="checkup" onclick="switchTab('checkup')">🏥 孕检记录</button>
-    <button class="tab" data-t="tips" onclick="switchTab('tips')">💡 本日提示</button>
-  </nav>
+  <nav class="tabs" id="tabs"></nav>
 
   <main>
     <section id="sec-checkin"></section>
     <section id="sec-reaction" class="hidden"></section>
     <section id="sec-weight" class="hidden"></section>
+    <section id="sec-kick" class="hidden"></section>
+    <section id="sec-fhr" class="hidden"></section>
     <section id="sec-daily" class="hidden"></section>
     <section id="sec-checkup" class="hidden"></section>
     <section id="sec-tips" class="hidden"></section>
@@ -251,7 +258,7 @@ textarea:focus{border-color:var(--pink)}
       <button class="nav-btn" onclick="calShift(1)">›</button>
     </div>
     <div class="cal-grid" id="calGrid"></div>
-    <div class="cal-legend"><span><span class="dot cup" style="display:inline-block"></span> 有孕检记录</span><span><span class="dot daily" style="display:inline-block"></span> 有每日记录</span><span><span class="dot wt" style="display:inline-block"></span> 有体重记录</span><span><span class="dot ok" style="display:inline-block"></span> 打卡完成</span></div>
+    <div class="cal-legend"><span><span class="dot cup" style="display:inline-block"></span> 有孕检记录</span><span><span class="dot daily" style="display:inline-block"></span> 有每日记录</span></div>
   </div>
 </div>
 
@@ -270,6 +277,7 @@ textarea:focus{border-color:var(--pink)}
     <div class="form-row"><label>末次月经第一天（用于推算孕周与预产期）</label><input type="date" id="set-lmp"></div>
     <div class="form-row"><label>身高 cm（体重管理用）</label><input type="number" id="set-height" placeholder="如 160"></div>
     <div class="form-row"><label>孕前体重 斤（体重管理用）</label><input type="number" step="0.1" id="set-prew" placeholder="如 100"></div>
+    <div id="tabMgrWrap" class="hidden"><div class="form-row"><label>首页板块管理（改名称 / 调顺序）</label><div id="tabMgr"></div></div></div>
     <div class="form-row"><label>管理员密码（进入编辑模式用）</label><input id="set-pwd" placeholder="修改密码请在此输入新密码"></div>
     <button class="pink-btn" style="width:100%;margin-bottom:10px" onclick="saveSettings()">保存设置</button>
     <button class="ghost-btn" style="width:100%;margin-bottom:10px" onclick="exportData()">📦 导出全部数据备份</button>
@@ -308,7 +316,7 @@ function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>'
 
 /* ================= 状态 ================= */
 let sb=null;
-const S={date:iso(new Date()),lmp:'2026-05-23',items:[],answers:{},recCache:{},checkupDates:new Set(),dailyDates:new Set(),offline:false,tab:'checkin',edit:false,pwd:'5201314',statPeriod:'week',calMonth:null,weights:[],weightsOk:false,wPeriod:'8w',heightCm:0,preJin:0};
+const S={date:iso(new Date()),lmp:'2026-05-23',items:[],answers:{},recCache:{},checkupDates:new Set(),dailyDates:new Set(),offline:false,tab:'checkin',edit:false,pwd:'5201314',statPeriod:'week',statOff:0,calMonth:null,weights:[],weightsOk:false,wPeriod:'8w',wMonthOff:0,heightCm:0,preJin:0,kicks:[],kicksOk:false,kickMonthOff:0,fhrs:[],fhrsOk:false,fhrMonthOff:0,tabOrder:null,tabNames:null};
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem('hy_'+k))??d}catch(e){return d}},set(k,v){localStorage.setItem('hy_'+k,JSON.stringify(v))}};
 const gest=(date=S.date)=>{const dd=diffDays(S.lmp,date);return{dd,w:Math.floor(dd/7),d:dd%7}};
 const dueDate=()=>addDays(S.lmp,280);
@@ -330,19 +338,23 @@ async function loadAll(){
     if(lmpRow&&lmpRow.value)S.lmp=lmpRow.value;
     const hRow=(cfgR.data||[]).find(r=>r.key==='height');if(hRow&&hRow.value)S.heightCm=+hRow.value;
     const pRow=(cfgR.data||[]).find(r=>r.key==='preweight');if(pRow&&pRow.value)S.preJin=+pRow.value;
+    const toRow=(cfgR.data||[]).find(r=>r.key==='tab_order');if(toRow&&toRow.value){try{S.tabOrder=JSON.parse(toRow.value)}catch(e){}}
+    const tnRow=(cfgR.data||[]).find(r=>r.key==='tab_names');if(tnRow&&tnRow.value){try{S.tabNames=JSON.parse(tnRow.value)}catch(e){}}
     S.items=itemR.data||[];
     S.answers={};(ansR.data||[]).forEach(r=>{(S.answers[r.date]??={})[r.item_id]=r.value});
     S.checkupDates=new Set((cupR.data||[]).filter(r=>r.rtype==='checkup').map(r=>r.date));
     S.dailyDates=new Set((cupR.data||[]).filter(r=>r.rtype==='daily').map(r=>r.date));
     try{const wR=await sb.from('weights').select('*').order('date');if(wR.error)throw wR.error;S.weights=(wR.data||[]).map(r=>({id:r.id,date:r.date,jin:+r.jin}));S.weightsOk=true}catch(e){S.weightsOk=false;S.weights=[]}
+    try{const kR=await sb.from('kick').select('*').order('start_at');if(kR.error)throw kR.error;S.kicks=(kR.data||[]).map(r=>({id:r.id,date:r.date,start_at:r.start_at,minutes:r.minutes||60,valid:r.valid,raw:r.raw}));S.kicksOk=true}catch(e){S.kicksOk=false;S.kicks=[]}
+    try{const fR=await sb.from('fhr').select('*').order('date');if(fR.error)throw fR.error;S.fhrs=(fR.data||[]).map(r=>({id:r.id,date:r.date,time:r.time,bpm:r.bpm}));S.fhrsOk=true}catch(e){S.fhrsOk=false;S.fhrs=[]}
     S.offline=false;saveCache();
     return true;
   }catch(e){if(restoreCache()){S.offline=true;return true}toast('数据加载失败，请检查网络');return false}
 }
 
 /* ================= 本地缓存（弱网体验） ================= */
-function saveCache(){try{localStorage.setItem('hy_cache',JSON.stringify({lmp:S.lmp,height:S.heightCm,pre:S.preJin,items:S.items,answers:S.answers,cup:[...S.checkupDates],daily:[...S.dailyDates],weights:S.weights}))}catch(e){}}
-function restoreCache(){try{const c=JSON.parse(localStorage.getItem('hy_cache'));if(!c||!c.items)return false;S.lmp=c.lmp||S.lmp;S.heightCm=c.height||0;S.preJin=c.pre||0;S.items=c.items;S.answers=c.answers||{};S.checkupDates=new Set(c.cup||[]);S.dailyDates=new Set(c.daily||[]);S.weights=c.weights||[];S.weightsOk=true;return true}catch(e){return false}}
+function saveCache(){try{localStorage.setItem('hy_cache',JSON.stringify({lmp:S.lmp,height:S.heightCm,pre:S.preJin,items:S.items,answers:S.answers,cup:[...S.checkupDates],daily:[...S.dailyDates],weights:S.weights,kicks:S.kicks,fhrs:S.fhrs}))}catch(e){}}
+function restoreCache(){try{const c=JSON.parse(localStorage.getItem('hy_cache'));if(!c||!c.items)return false;S.lmp=c.lmp||S.lmp;S.heightCm=c.height||0;S.preJin=c.pre||0;S.items=c.items;S.answers=c.answers||{};S.checkupDates=new Set(c.cup||[]);S.dailyDates=new Set(c.daily||[]);S.weights=c.weights||[];S.weightsOk=true;S.kicks=c.kicks||[];S.kicksOk=true;S.fhrs=c.fhrs||[];S.fhrsOk=true;return true}catch(e){return false}}
 
 /* ================= 日期导航 ================= */
 function renderDateNav(){
@@ -360,8 +372,23 @@ function toggleDatePicker(){const p=$('#datePicker');p.classList.remove('hidden'
 function setDate(d){S.date=d;renderDateNav();renderCurrent();renderCalendarIfOpen()}
 
 /* ================= 标签页 ================= */
-function switchTab(t){S.tab=t;$$('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['checkin','reaction','weight','daily','checkup','tips'].forEach(x=>$('#sec-'+x).classList.toggle('hidden',x!==t));renderCurrent()}
-function renderCurrent(){({checkin:renderCheckin,reaction:renderReaction,weight:renderWeight,daily:renderDaily,checkup:renderCheckup,tips:renderTips})[S.tab]()}
+function switchTab(t){S.tab=t;renderTabs();tabList().map(x=>x[0]).forEach(x=>$('#sec-'+x).classList.toggle('hidden',x!==t));renderCurrent()}
+function renderCurrent(){({checkin:renderCheckin,reaction:renderReaction,weight:renderWeight,kick:renderKick,fhr:renderFhr,daily:renderDaily,checkup:renderCheckup,tips:renderTips})[S.tab]()}
+
+/* ================= 板块顺序与名称（管理员可改） ================= */
+const TAB_DEF=[['checkin','✅ 每日打卡'],['weight','⚖️ 体重管理'],['kick','🤰 数胎动'],['fhr','💓 胎心记录'],['checkup','🏥 孕检记录'],['reaction','👶 宝宝反应'],['daily','📝 每日记录'],['tips','💡 本日提示']];
+function tabList(){const ids=TAB_DEF.map(x=>x[0]);let o=(Array.isArray(S.tabOrder)?S.tabOrder:[]).filter(k=>ids.includes(k));ids.forEach(k=>{if(!o.includes(k))o.push(k)});return o.map(k=>[k,(S.tabNames&&S.tabNames[k])||TAB_DEF.find(x=>x[0]===k)[1]])}
+function renderTabs(){$('#tabs').innerHTML=tabList().map(([k,name])=>`<button class="tab ${S.tab===k?'on':''}" data-t="${k}" onclick="switchTab('${k}')">${esc(name)}</button>`).join('')}
+let WT=null;
+function drawTM(){$('#tabMgr').innerHTML=WT.map(([k,name],i)=>`<div class="tm-row"><input value="${esc(name)}" oninput="WT[${i}][1]=this.value" maxlength="12"><button onclick="tmMove(${i},-1)">↑</button><button onclick="tmMove(${i},1)">↓</button></div>`).join('')+`<button class="pink-btn" style="width:100%" onclick="saveTabs()">保存板块设置</button>`}
+function tmMove(i,d){const j=i+d;if(j<0||j>=WT.length)return;[WT[i],WT[j]]=[WT[j],WT[i]];drawTM()}
+async function saveTabs(){
+  const order=WT.map(x=>x[0]);const names={};WT.forEach(([k,n])=>{names[k]=n||TAB_DEF.find(x=>x[0]===k)[1]});
+  const e1=await sb.from('config').upsert({key:'tab_order',value:JSON.stringify(order)});
+  const e2=await sb.from('config').upsert({key:'tab_names',value:JSON.stringify(names)});
+  if(e1.error||e2.error)return toast('保存失败：'+(e1.error||e2.error).message);
+  S.tabOrder=order;S.tabNames=names;renderTabs();renderCurrent();closeModal('setModal');toast('板块设置已保存 ✓');
+}
 
 /* ================= 一、每日打卡 ================= */
 function renderCheckin(){
@@ -377,20 +404,23 @@ function renderCheckin(){
   h+='</div>';
   h+=`<div class="card"><h3>📊 打卡统计</h3>
     <div class="seg"><button class="${S.statPeriod==='week'?'on':''}" onclick="setPeriod('week')">按周</button><button class="${S.statPeriod==='month'?'on':''}" onclick="setPeriod('month')">按月</button></div>
-    <div id="checkinStat"></div></div>`;
-  sec.innerHTML=h;renderCheckinStat();
+    <div id="checkinStat"></div></div>`;  sec.innerHTML=h;renderCheckinStat();
 }
-function setPeriod(p){S.statPeriod=p;renderCurrent()}
+function setPeriod(p){S.statPeriod=p;S.statOff=0;renderCurrent()}
+function setStatOff(n){S.statOff=Math.max(0,S.statOff+n);renderCurrent()}
+function statNavHtml(){const unit=S.statPeriod==='week'?'周':'个月';const txt=S.statOff?`${S.statOff}${unit}前`:(S.statPeriod==='week'?'本周':'本月');
+  return `<div class="pnav"><button onclick="setStatOff(1)">‹</button><span>${txt}</span><button onclick="setStatOff(-1)" ${S.statOff?'':'disabled'}>›</button></div>`}
 function periodDays(){
   const d=parseISO(S.date);const today=iso(new Date());let start,end,label;
-  if(S.statPeriod==='week'){const off=(d.getDay()+6)%7;start=addDays(S.date,-off);end=addDays(start,6);label=`${parseISO(start).getMonth()+1}月${parseISO(start).getDate()}日 ~ ${parseISO(end).getMonth()+1}月${parseISO(end).getDate()}日`}
-  else{start=iso(new Date(d.getFullYear(),d.getMonth(),1));end=iso(new Date(d.getFullYear(),d.getMonth()+1,0));label=`${d.getFullYear()}年${d.getMonth()+1}月`}
+  if(S.statPeriod==='week'){const off=(d.getDay()+6)%7;start=addDays(S.date,-off-7*S.statOff);end=addDays(start,6);label=`${parseISO(start).getMonth()+1}月${parseISO(start).getDate()}日 ~ ${parseISO(end).getMonth()+1}月${parseISO(end).getDate()}日`}
+  else{const base=new Date(d.getFullYear(),d.getMonth()-S.statOff,1);start=iso(base);end=iso(new Date(base.getFullYear(),base.getMonth()+1,0));label=`${base.getFullYear()}年${base.getMonth()+1}月`}
   const days=[];for(let x=start;diffDays(x,end)>=0;x=addDays(x,1)){if(diffDays(x,today)<0)break;if(diffDays(S.lmp,x)<0)continue;days.push(x)}
-  return{days,label};
+  if(days.length){const g1=gest(days[0]),g2=gest(days[days.length-1]);label+=` · 孕${g1.w}周+${g1.d}天 ~ 孕${g2.w}周+${g2.d}天`}
+  return{days,label,past:diffDays(end,today)>0};
 }
 function renderCheckinStat(){
-  const{days,label}=periodDays();const its=activeItems('checkin');
-  let h=`<div class="stat-label" style="font-weight:700"><span>${label}（已过 ${days.length} 天）</span></div>`;
+  const{days,label,past}=periodDays();const its=activeItems('checkin');
+  let h=statNavHtml()+`<div class="stat-label" style="font-weight:700"><span>${label}（${past?'共':'已过'} ${days.length} 天）</span></div>`;
   if(!days.length){h+='<div class="empty">该时段暂无可统计的天数</div>'}
   its.forEach(i=>{const c=days.filter(d=>ansOf(d,i.id)==='1').length;const p=days.length?Math.round(c/days.length*100):0;
     h+=`<div class="stat-row"><div class="stat-label"><span>${esc(i.title)}</span><span>${c}/${days.length} 天 · ${p}%</span></div><div class="bar"><i class="${p===100?'g':''}" style="width:${p}%"></i></div></div>`});
@@ -419,8 +449,8 @@ function renderReaction(){
   sec.innerHTML=h;renderReactStat();
 }
 function renderReactStat(){
-  const{days,label}=periodDays();const its=activeItems('reaction');
-  let h=`<div class="stat-label" style="font-weight:700"><span>${label}（已过 ${days.length} 天）</span></div>`;
+  const{days,label,past}=periodDays();const its=activeItems('reaction');
+  let h=statNavHtml()+`<div class="stat-label" style="font-weight:700"><span>${label}（${past?'共':'已过'} ${days.length} 天）</span></div>`;
   if(!days.length){h+='<div class="empty">该时段暂无可统计的天数</div>'}
   its.forEach(i=>{
     const rec=days.filter(d=>ansOf(d,i.id)!==undefined);
@@ -772,11 +802,14 @@ function renderWeight(){
   else chartHtml=wChart(pts,range,cat);
   const periodLabel=S.wPeriod==='4w'?'近4周':S.wPeriod==='8w'?'近8周':'全孕期';
   let listHtml='';
-  [...all].reverse().forEach((r,i)=>{
-    const prev=all[all.length-2-i];
+  const lm=new Date(new Date().getFullYear(),new Date().getMonth()-S.wMonthOff,1);
+  const mKey=`${lm.getFullYear()}-${String(lm.getMonth()+1).padStart(2,'0')}`;
+  const mList=[...all].reverse().filter(r=>r.date.slice(0,7)===mKey);
+  mList.forEach(r=>{
+    const ai=all.indexOf(r);const prev=ai>0?all[ai-1]:null;
     const df=prev?(r.jin-prev.jin):null;
-    const gw=wWeek(r.date);
-    listHtml+=`<div class="w-rec"><span class="d">${fmtCN(r.date)} <span class="df">${gw>=0?`· 孕${Math.floor(gw)}周+${Math.floor(gw%7)}天`:''}</span></span>
+    const dd=diffDays(S.lmp,r.date);
+    listHtml+=`<div class="w-rec"><span class="d">${fmtCN(r.date)} <span class="df">${dd>=0?`· 孕${Math.floor(dd/7)}周+${dd%7}天`:''}</span></span>
       <span class="v">${r.jin.toFixed(1)}斤</span>
       <span class="df">${df===null?'':(df>=0?'+':'')+df.toFixed(1)}</span>
       <button class="mini-btn danger" onclick="delWeight(${r.id})">删除</button></div>`;
@@ -797,10 +830,12 @@ function renderWeight(){
   <div class="card"><h3>📖 参考依据</h3>${refHtml}</div>
   <div class="card"><h3>📝 体重记录</h3>
     <div class="add-row"><input type="date" id="wDate" class="w-inp" value="${S.date}"><input type="number" id="wJin" class="w-inp" step="0.1" min="40" max="300" placeholder="体重(斤)" style="flex:1"><button class="pink-btn" onclick="addWeight()">记录</button></div>
-    <div style="margin-top:6px">${listHtml||'<div class="empty">暂无记录</div>'}</div>
+    <div class="mnav"><button onclick="setWMonth(1)">‹</button><b>${lm.getFullYear()}年${lm.getMonth()+1}月</b><button onclick="setWMonth(-1)" ${S.wMonthOff?'':'disabled'}>›</button></div>
+    <div style="margin-top:6px">${listHtml||'<div class="empty">本月暂无记录</div>'}</div>
   </div>`;
 }
 function setWPeriod(p){S.wPeriod=p;renderWeight()}
+function setWMonth(n){S.wMonthOff=Math.max(0,S.wMonthOff+n);renderWeight()}
 async function addWeight(){
   const d=$('#wDate').value;const v=parseFloat($('#wJin').value);
   if(!d)return toast('请选择日期');
@@ -827,6 +862,164 @@ async function retryWeights(){
   else toast('仍不可用，请确认SQL已运行');
 }
 
+/* ================= 数胎动 ================= */
+const KSQL=`create table if not exists public.kick (
+  id bigint generated always as identity primary key,
+  date date not null,
+  start_at timestamptz not null,
+  minutes int not null default 60,
+  valid int not null default 0,
+  raw int not null default 0,
+  created_at timestamptz not null default now()
+);
+alter table public.kick enable row level security;
+drop policy if exists "kick_anon_all" on public.kick;
+create policy "kick_anon_all" on public.kick
+  for all to anon using (true) with check (true);
+create table if not exists public.fhr (
+  id bigint generated always as identity primary key,
+  date date not null,
+  time text not null default '00:00',
+  bpm int not null,
+  created_at timestamptz not null default now()
+);
+alter table public.fhr enable row level security;
+drop policy if exists "fhr_anon_all" on public.fhr;
+create policy "fhr_anon_all" on public.fhr
+  for all to anon using (true) with check (true);`;
+const KMIN=60,KGAP=5*60*1000;
+let KS=null,kickTimer=null,wakeLock=null;
+const kActive=()=>KS?(KS.elapsed||0)+(KS.resumedAt?Date.now()-KS.resumedAt:0):0;
+document.addEventListener('visibilitychange',()=>{
+  if(!KS)return;
+  if(document.hidden){if(KS.resumedAt){KS.elapsed=(KS.elapsed||0)+(Date.now()-KS.resumedAt);KS.resumedAt=null}}
+  else{if(!KS.resumedAt)KS.resumedAt=Date.now();kickTick()}
+  ksSave();
+});
+const fmtMS=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
+const ksLoad=()=>{try{const s=JSON.parse(localStorage.getItem('hy_ksess'));if(s&&s.start)return s}catch(e){}return null};
+const ksSave=()=>{if(KS)localStorage.setItem('hy_ksess',JSON.stringify(KS));else localStorage.removeItem('hy_ksess')};
+async function wakeOn(){try{if('wakeLock' in navigator)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
+function wakeOff(){try{wakeLock&&wakeLock.release();wakeLock=null}catch(e){}}
+function ensureKick(){
+  if(!KS){KS=ksLoad();if(KS){KS.elapsed=KS.elapsed||0;KS.resumedAt=Date.now();if(kActive()>=KMIN*60000){finishKick();return}}}
+  if(KS&&!kickTimer)kickTimer=setInterval(kickTick,1000);
+}
+function kickTick(){
+  if(!KS)return;
+  const left=KMIN*60000-kActive();
+  if(left<=0){finishKick();return}
+  const el=$('#kickLeft');if(el)el.textContent=fmtMS(left);
+}
+function startKick(){KS={start:Date.now(),elapsed:0,resumedAt:Date.now(),valid:0,raw:0,last:0};ksSave();kickTimer=setInterval(kickTick,1000);wakeOn();renderCurrent();toast('开始数胎动，宝宝动一下就点一次大圆~')}
+function tapKick(){
+  if(!KS)return;
+  const now=Date.now();KS.raw++;
+  if(KS.last&&now-KS.last<KGAP)toast('5分钟内连续活动算一次胎动');
+  else{KS.valid++;KS.last=now;if(navigator.vibrate)navigator.vibrate(60)}
+  ksSave();
+  const v=$('#kickValid'),r=$('#kickRaw');if(v)v.textContent=KS.valid+'次';if(r)r.textContent=KS.raw+'次';
+}
+let cancelLock=0;
+function cancelKick(){if(!KS)return;const n=Date.now();if(n-cancelLock<1200)return;cancelLock=n;if(!confirm('放弃本轮计数？'))return;KS=null;ksSave();clearInterval(kickTimer);kickTimer=null;wakeOff();renderCurrent()}
+async function finishKick(){
+  if(!KS)return;
+  const s=KS;KS=null;ksSave();clearInterval(kickTimer);kickTimer=null;wakeOff();
+  try{
+    const{data,error}=await sb.from('kick').insert({date:iso(new Date(s.start)),start_at:new Date(s.start).toISOString(),minutes:KMIN,valid:s.valid,raw:s.raw}).select();
+    if(error)throw error;
+    S.kicks.push(...(data||[]).map(r=>({id:r.id,date:r.date,start_at:r.start_at,minutes:r.minutes||60,valid:r.valid,raw:r.raw})));S.kicksOk=true;
+    toast(`本轮完成：胎动 ${s.valid} 次，已保存 ✓`);
+  }catch(e){toast('胎动记录保存失败：'+e.message)}
+  renderCurrent();
+}
+function newSqlGuide(){return `<div class="card"><h3>🧩 新功能初始化</h3>
+  <div class="empty" style="text-align:left;padding:6px 0">胎动/胎心功能还未初始化：请打开 Supabase → SQL Editor → New query，粘贴运行以下 SQL（仅需一次），然后点「重试」：</div>
+  <textarea readonly style="min-height:200px;font-size:11.5px;line-height:1.5">${KSQL}</textarea>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="pink-btn" onclick="copySqlTxt()">📋 复制SQL</button><button class="ghost-btn" onclick="retryWeights()">🔄 重试</button></div></div>`}
+function copySqlTxt(){const t=KSQL;if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('SQL已复制'));else{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('SQL已复制')}}
+function dayChart(pts,opt){
+  opt=opt||{};const W=340,H=190,L=40,R=10,T=12,B=24;
+  const ys=pts.map(p=>p.y);if(opt.band)ys.push(opt.band[0],opt.band[1]);
+  if(!ys.length)ys.push(0,10);
+  let mn=Math.min(...ys),mx=Math.max(...ys);if(mn===mx){mn-=1;mx+=1}
+  const pad=(mx-mn)*.15;mn-=pad;mx+=pad;
+  const X=d=>L+(d-1)/30*(W-L-R),Y=v=>T+(mx-v)/((mx-mn)||1)*(H-T-B);
+  let g='<svg class="wchart" viewBox="0 0 340 190">';
+  for(let i=0;i<4;i++){const v=mn+(mx-mn)*i/3;g+=`<line x1="${L}" y1="${Y(v)}" x2="${W-R}" y2="${Y(v)}" stroke="#f5e3ea" stroke-width="1"/><text x="${L-4}" y="${Y(v)+3}" text-anchor="end">${opt.int?Math.round(v):Math.round(v)}</text>`}
+  for(let d=1;d<=31;d+=5)g+=`<text x="${X(d)}" y="${H-8}" text-anchor="middle">${d}日</text>`;
+  if(opt.band)g+=`<line x1="${L}" y1="${Y(opt.band[1])}" x2="${W-R}" y2="${Y(opt.band[1])}" stroke="#7fc8a9" stroke-dasharray="4 4"/><line x1="${L}" y1="${Y(opt.band[0])}" x2="${W-R}" y2="${Y(opt.band[0])}" stroke="#7fc8a9" stroke-dasharray="4 4"/>`;
+  if(pts.length){g+=`<polyline points="${pts.map(p=>`${X(p.x)},${Y(p.y)}`).join(' ')}" fill="none" stroke="#ef7ba3" stroke-width="2.5" stroke-linecap="round"/>`;
+    pts.forEach(p=>g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3.5" fill="#fff" stroke="#ef7ba3" stroke-width="2"/>`)}
+  return g+'</svg>';
+}
+const monthKey=off=>{const n=new Date();const lm=new Date(n.getFullYear(),n.getMonth()-off,1);return{lm,key:`${lm.getFullYear()}-${String(lm.getMonth()+1).padStart(2,'0')}`}};
+const mnavHtml=(off,fn,lm)=>`<div class="mnav"><button onclick="${fn}(1)">‹</button><b>${lm.getFullYear()}年${lm.getMonth()+1}月</b><button onclick="${fn}(-1)" ${off?'':'disabled'}>›</button></div>`;
+const gdLabel=date=>{const dd=diffDays(S.lmp,date);return dd>=0?`孕${Math.floor(dd/7)}周+${dd%7}天`:''};
+function renderKick(){
+  const sec=$('#sec-kick');
+  if(!S.kicksOk){sec.innerHTML=newSqlGuide();return}
+  ensureKick();
+  let h=`<div class="card"><h3>🤰 数胎动</h3>
+    <div class="tip" style="text-align:center">每天早、中、晚数一数宝宝的胎动吧~<br>关注宝宝在子宫内的健康状态<br><span style="color:var(--pink-deep)">5分钟内连续活动只算作1次有效胎动</span><br><span style="font-size:11.5px">熄屏时倒计时暂停，亮屏后继续</span></div>`;
+  if(!KS)h+='<button class="kbig" onclick="startKick()">开始</button>';
+  else h+=`<div style="display:flex;align-items:center;justify-content:center;gap:16px">
+      <button class="ghost-btn" style="width:52px;height:52px;border-radius:50%;padding:0" onclick="cancelKick()">取消</button>
+      <button class="kbig run" onclick="tapKick()"><span id="kickValid">${KS.valid}次</span></button>
+      <span style="width:52px"></span></div>
+    <div class="krow"><span>实际点击:<b id="kickRaw">${KS.raw}次</b></span><span>剩余时间:<b id="kickLeft">${fmtMS(KMIN*60000-kActive())}</b></span></div>`;
+  h+='</div>';
+  const{lm,key}=monthKey(S.kickMonthOff);
+  const mList=S.kicks.filter(r=>r.date.slice(0,7)===key).sort((a,b)=>a.start_at<b.start_at?-1:1);
+  h+=`<div class="card"><h3>📈 胎动记录</h3>${mnavHtml(S.kickMonthOff,'setKickMonth',lm)}`;
+  if(!mList.length)h+='<div class="empty">本月还没有胎动记录</div>';
+  else{
+    h+=dayChart(mList.map(r=>({x:+r.date.slice(8,10),y:r.valid})),{int:true});
+    h+='<div class="w-legend"><span>—○— 每小时胎动次数（每次60分钟计数）</span></div>';
+    mList.slice().reverse().forEach(r=>{const st=new Date(r.start_at);
+      h+=`<div class="w-rec"><span class="d">${fmtCN(r.date)} <span class="df">${gdLabel(r.date)} · ${String(st.getHours()).padStart(2,'0')}:${String(st.getMinutes()).padStart(2,'0')}开始</span></span>
+        <span class="v">${r.valid}次</span><span class="df">点${r.raw}次 · ${r.valid}次/小时</span>
+        <button class="mini-btn danger" onclick="delKick(${r.id})">删除</button></div>`});
+  }
+  h+='</div>';sec.innerHTML=h;
+}
+function setKickMonth(n){S.kickMonthOff=Math.max(0,S.kickMonthOff+n);renderKick()}
+async function delKick(id){if(!confirm('删除这条胎动记录？'))return;const{error}=await sb.from('kick').delete().eq('id',id);if(error)return toast('删除失败');S.kicks=S.kicks.filter(r=>String(r.id)!==String(id));renderKick()}
+
+/* ================= 胎心记录 ================= */
+function renderFhr(){
+  const sec=$('#sec-fhr');
+  if(!S.fhrsOk){sec.innerHTML=newSqlGuide();return}
+  const now=new Date();
+  let h=`<div class="card"><h3>💓 胎心记录</h3>
+    <div class="add-row"><input type="date" id="fhrDate" class="w-inp" value="${S.date}"><input type="time" id="fhrTime" class="w-inp" value="${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}" style="width:96px;flex:none"><input type="number" id="fhrBpm" class="w-inp" min="60" max="220" placeholder="胎心率(次/分)" style="flex:1"><button class="pink-btn" onclick="addFhr()">记录</button></div>
+    <div class="tip">正常胎心参考范围 110–160 次/分；偶尔偏离不必紧张，持续异常请咨询医生</div></div>`;
+  const{lm,key}=monthKey(S.fhrMonthOff);
+  const mList=S.fhrs.filter(r=>r.date.slice(0,7)===key).sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1);
+  h+=`<div class="card"><h3>📈 胎心趋势</h3>${mnavHtml(S.fhrMonthOff,'setFhrMonth',lm)}`;
+  if(!mList.length)h+='<div class="empty">本月还没有胎心记录</div>';
+  else{
+    h+=dayChart(mList.map(r=>({x:+r.date.slice(8,10),y:r.bpm})),{band:[110,160]});
+    h+='<div class="w-legend"><span>—○— 胎心率</span><span>- - - 正常参考 110–160</span></div>';
+    mList.slice().reverse().forEach(r=>{const out=r.bpm<110||r.bpm>160;
+      h+=`<div class="w-rec"><span class="d">${fmtCN(r.date)} <span class="df">${gdLabel(r.date)} · ${r.time}</span></span>
+        <span class="v" style="${out?'color:#d96a6a':''}">${r.bpm} 次/分</span>${out?'<span class="w-badge fast">偏离参考</span>':''}
+        <button class="mini-btn danger" onclick="delFhr(${r.id})">删除</button></div>`});
+  }
+  h+='</div>';sec.innerHTML=h;
+}
+function setFhrMonth(n){S.fhrMonthOff=Math.max(0,S.fhrMonthOff+n);renderFhr()}
+async function addFhr(){
+  const date=$('#fhrDate').value||S.date;const time=$('#fhrTime').value||'00:00';const bpm=parseInt($('#fhrBpm').value,10);
+  if(!bpm||bpm<60||bpm>220)return toast('胎心率请填写 60–220 之间的整数');
+  try{
+    const{data,error}=await sb.from('fhr').insert({date,time,bpm}).select();if(error)throw error;
+    S.fhrs.push(...(data||[]).map(r=>({id:r.id,date:r.date,time:r.time,bpm:r.bpm})));S.fhrsOk=true;
+    toast('已保存 ✓');renderFhr();
+  }catch(e){toast('保存失败：'+e.message)}
+}
+async function delFhr(id){if(!confirm('删除这条胎心记录？'))return;const{error}=await sb.from('fhr').delete().eq('id',id);if(error)return toast('删除失败');S.fhrs=S.fhrs.filter(r=>String(r.id)!==String(id));renderFhr()}
+
 /* ================= 日历 ================= */
 function openCalendar(){S.calMonth=new Date(parseISO(S.date).getFullYear(),parseISO(S.date).getMonth(),1);renderCalendar();$('#calModal').classList.remove('hidden')}
 function calShift(n){S.calMonth=new Date(S.calMonth.getFullYear(),S.calMonth.getMonth()+n,1);renderCalendar()}
@@ -838,11 +1031,10 @@ function renderCalendar(){
   const startOff=(parseISO(first).getDay()+7)%7;
   for(let i=0;i<startOff;i++)h+='<div class="cal-day other"></div>';
   const days=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
-  const wSet=new Set(S.weights.map(r=>r.date));
   for(let i=1;i<=days;i++){
     const d=iso(new Date(m.getFullYear(),m.getMonth(),i));
     const cls=['cal-day',d===today?'today':'',d===S.date?'sel':''].join(' ');
-    const dots=(S.checkupDates.has(d)?'<span class="dot cup"></span>':'')+(S.dailyDates.has(d)?'<span class="dot daily"></span>':'')+(wSet.has(d)?'<span class="dot wt"></span>':'')+(checkinDone(d)?'<span class="dot ok"></span>':'');
+    const dots=(S.checkupDates.has(d)?'<span class="dot cup"></span>':'')+(S.dailyDates.has(d)?'<span class="dot daily"></span>':'');
     h+=`<div class="${cls}" onclick="closeModal('calModal');setDate('${d}')">${i}<span class="dots">${dots}</span></div>`;
   }
   $('#calGrid').innerHTML=h;
@@ -853,6 +1045,7 @@ function openSettings(){
   $('#set-lmp').value=S.lmp;$('#set-pwd').value='';
   $('#set-height').value=S.heightCm||'';$('#set-prew').value=S.preJin||'';
   const cfg=LS.get('sb')||{};$('#set-url').value=cfg.url||'';$('#set-key').value=cfg.key||'';
+  if(S.edit){$('#tabMgrWrap').classList.remove('hidden');WT=tabList().map(x=>[x[0],x[1]]);drawTM()}else{$('#tabMgrWrap').classList.add('hidden');WT=null}
   $('#setModal').classList.remove('hidden');
 }
 async function saveSettings(){
@@ -879,7 +1072,9 @@ async function exportData(){
   toast('正在导出…');
   const[a,b,c,d]=await Promise.all([sb.from('config').select('*'),sb.from('check_items').select('*'),sb.from('check_answers').select('*'),sb.from('records').select('*')]);
   let w=[];try{const wr=await sb.from('weights').select('*');w=wr.data||[]}catch(e){}
-  const data={exportAt:new Date().toISOString(),config:a.data,check_items:b.data,check_answers:c.data,records:d.data,weights:w};
+  let kk=[];try{const kr=await sb.from('kick').select('*');kk=kr.data||[]}catch(e){}
+  let ff=[];try{const fr=await sb.from('fhr').select('*');ff=fr.data||[]}catch(e){}
+  const data={exportAt:new Date().toISOString(),config:a.data,check_items:b.data,check_answers:c.data,records:d.data,weights:w,kick:kk,fhr:ff};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const aEl=document.createElement('a');aEl.href=URL.createObjectURL(blob);aEl.download=`徐花花孕期日记备份-${iso(new Date())}.json`;aEl.click();
   toast('备份文件已下载，建议存到网盘');
@@ -892,7 +1087,7 @@ async function importData(file){
   let data;try{data=JSON.parse(await file.text())}catch(e){return toast('解析失败，请选择JSON备份文件')}
   if(!data||typeof data!=='object'||!Array.isArray(data.records))return toast('不是有效的备份文件');
   const n=a=>(a&&a.length)||0;
-  if(!confirm(`备份时间：${data.exportAt?new Date(data.exportAt).toLocaleString():'未知'}\n包含：${n(data.check_items)} 条打卡项目 / ${n(data.check_answers)} 条打卡记录 / ${n(data.records)} 条每日与孕检记录 / ${n(data.weights)} 条体重记录\n⚠️ 导入会清空并覆盖当前对应数据，且无法撤销，确定继续吗？`))return;
+  if(!confirm(`备份时间：${data.exportAt?new Date(data.exportAt).toLocaleString():'未知'}\n包含：${n(data.check_items)} 条打卡项目 / ${n(data.check_answers)} 条打卡记录 / ${n(data.records)} 条每日与孕检记录 / ${n(data.weights)} 条体重记录 / ${n(data.kick)} 条胎动记录 / ${n(data.fhr)} 条胎心记录\n⚠️ 导入会清空并覆盖当前对应数据，且无法撤销，确定继续吗？`))return;
   toast('导入中…');
   try{
     await sb.from('check_answers').delete().not('date','is',null);
@@ -900,6 +1095,8 @@ async function importData(file){
     await sb.from('check_items').delete().not('id','is',null);
     await sb.from('config').delete().not('key','is',null);
     try{await sb.from('weights').delete().not('id','is',null)}catch(e){}
+    try{await sb.from('kick').delete().not('date','is',null)}catch(e){}
+    try{await sb.from('fhr').delete().not('date','is',null)}catch(e){}
     for(const c of chunk((data.config||[]).map(r=>({key:r.key,value:r.value})),200)){const{error}=await sb.from('config').upsert(c);if(error)throw error}
     const map={};
     for(const it of (data.check_items||[]).slice().sort((a,b)=>(a.sort||0)-(b.sort||0))){
@@ -910,6 +1107,8 @@ async function importData(file){
     for(const c of chunk(ans,500)){const{error}=await sb.from('check_answers').upsert(c);if(error)throw error}
     for(const c of chunk((data.records||[]).map(({id,...rest})=>rest),200)){const{error}=await sb.from('records').insert(c);if(error)throw error}
     try{for(const c of chunk((data.weights||[]).map(r=>({date:r.date,jin:+r.jin})),200)){const{error}=await sb.from('weights').upsert(c,{onConflict:'date'});if(error)throw error}}catch(e){toast('weights表未初始化，体重数据已跳过')}
+    try{for(const c of chunk((data.kick||[]).map(({id,...rest})=>rest),200)){const{error}=await sb.from('kick').insert(c);if(error)throw error}}catch(e){}
+    try{for(const c of chunk((data.fhr||[]).map(({id,...rest})=>rest),200)){const{error}=await sb.from('fhr').insert(c);if(error)throw error}}catch(e){}
     toast('导入完成，正在刷新…');setTimeout(()=>location.reload(),900);
   }catch(e){toast('导入失败：'+e.message)}
 }
@@ -928,7 +1127,7 @@ async function boot(){
   $('#app').classList.remove('hidden');$('#adminBtn').classList.remove('hidden');
   const ok=await loadAll();if(!ok)return;
   $('#offlineBar').classList.toggle('hidden',!S.offline);
-  renderDateNav();renderCurrent();
+  renderTabs();renderDateNav();renderCurrent();
 }
 boot();
 </script>
