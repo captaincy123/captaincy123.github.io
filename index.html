@@ -889,20 +889,14 @@ create policy "fhr_anon_all" on public.fhr
   for all to anon using (true) with check (true);`;
 const KMIN=60,KGAP=5*60*1000;
 let KS=null,kickTimer=null,wakeLock=null;
-const kActive=()=>KS?(KS.elapsed||0)+(KS.resumedAt?Date.now()-KS.resumedAt:0):0;
-document.addEventListener('visibilitychange',()=>{
-  if(!KS)return;
-  if(document.hidden){if(KS.resumedAt){KS.elapsed=(KS.elapsed||0)+(Date.now()-KS.resumedAt);KS.resumedAt=null}}
-  else{if(!KS.resumedAt)KS.resumedAt=Date.now();kickTick()}
-  ksSave();
-});
+const kActive=()=>KS?Date.now()-KS.start:0;
 const fmtMS=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
 const ksLoad=()=>{try{const s=JSON.parse(localStorage.getItem('hy_ksess'));if(s&&s.start)return s}catch(e){}return null};
 const ksSave=()=>{if(KS)localStorage.setItem('hy_ksess',JSON.stringify(KS));else localStorage.removeItem('hy_ksess')};
 async function wakeOn(){try{if('wakeLock' in navigator)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
 function wakeOff(){try{wakeLock&&wakeLock.release();wakeLock=null}catch(e){}}
 function ensureKick(){
-  if(!KS){KS=ksLoad();if(KS){KS.elapsed=KS.elapsed||0;KS.resumedAt=Date.now();if(kActive()>=KMIN*60000){finishKick();return}}}
+  if(!KS){KS=ksLoad();if(KS&&Date.now()-KS.start>=KMIN*60000){finishKick();return}}
   if(KS&&!kickTimer)kickTimer=setInterval(kickTick,1000);
 }
 function kickTick(){
@@ -911,7 +905,7 @@ function kickTick(){
   if(left<=0){finishKick();return}
   const el=$('#kickLeft');if(el)el.textContent=fmtMS(left);
 }
-function startKick(){KS={start:Date.now(),elapsed:0,resumedAt:Date.now(),valid:0,raw:0,last:0};ksSave();kickTimer=setInterval(kickTick,1000);wakeOn();renderCurrent();toast('开始数胎动，宝宝动一下就点一次大圆~')}
+function startKick(){KS={start:Date.now(),valid:0,raw:0,last:0};ksSave();kickTimer=setInterval(kickTick,1000);wakeOn();renderCurrent();toast('开始数胎动，宝宝动一下就点一次大圆~')}
 function tapKick(){
   if(!KS)return;
   const now=Date.now();KS.raw++;
@@ -961,7 +955,7 @@ function renderKick(){
   if(!S.kicksOk){sec.innerHTML=newSqlGuide();return}
   ensureKick();
   let h=`<div class="card"><h3>🤰 数胎动</h3>
-    <div class="tip" style="text-align:center">每天早、中、晚数一数宝宝的胎动吧~<br>关注宝宝在子宫内的健康状态<br><span style="color:var(--pink-deep)">5分钟内连续活动只算作1次有效胎动</span><br><span style="font-size:11.5px">熄屏时倒计时暂停，亮屏后继续</span></div>`;
+    <div class="tip" style="text-align:center">每天早、中、晚数一数宝宝的胎动吧~<br>关注宝宝在子宫内的健康状态<br><span style="color:var(--pink-deep)">5分钟内连续活动只算作1次有效胎动</span><br><span style="font-size:11.5px">开始后切到其他应用或关闭页面，倒计时也会继续</span></div>`;
   if(!KS)h+='<button class="kbig" onclick="startKick()">开始</button>';
   else h+=`<div style="display:flex;align-items:center;justify-content:center;gap:16px">
       <button class="ghost-btn" style="width:52px;height:52px;border-radius:50%;padding:0" onclick="cancelKick()">取消</button>
@@ -992,7 +986,8 @@ function renderFhr(){
   if(!S.fhrsOk){sec.innerHTML=newSqlGuide();return}
   const now=new Date();
   let h=`<div class="card"><h3>💓 胎心记录</h3>
-    <div class="add-row"><input type="date" id="fhrDate" class="w-inp" value="${S.date}"><input type="time" id="fhrTime" class="w-inp" value="${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}" style="width:96px;flex:none"><input type="number" id="fhrBpm" class="w-inp" min="60" max="220" placeholder="胎心率(次/分)" style="flex:1"><button class="pink-btn" onclick="addFhr()">记录</button></div>
+    <div class="add-row"><input type="date" id="fhrDate" class="w-inp" value="${S.date}"><input type="time" id="fhrTime" class="w-inp" value="${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}" style="flex:none;width:110px"></div>
+    <div class="add-row" style="margin-top:8px"><input type="number" id="fhrBpm" class="w-inp" min="60" max="220" placeholder="胎心率(次/分)" style="flex:1"><button class="pink-btn" onclick="addFhr()">记录</button></div>
     <div class="tip">正常胎心参考范围 110–160 次/分；偶尔偏离不必紧张，持续异常请咨询医生</div></div>`;
   const{lm,key}=monthKey(S.fhrMonthOff);
   const mList=S.fhrs.filter(r=>r.date.slice(0,7)===key).sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1);
