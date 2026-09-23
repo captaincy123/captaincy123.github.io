@@ -236,6 +236,9 @@ textarea:focus{border-color:var(--pink)}
   <nav class="tabs" id="tabs"></nav>
 
   <main>
+  <div id="loadFail" class="hidden" style="padding:12px 12px 0"><div class="card"><h3>📡 数据加载失败</h3>
+    <div class="empty" style="text-align:left">无法连接云端数据库，常见原因：信号弱或运营商网络限制。您的数据在云端很安全，网络恢复后会自动重新加载，也可点下方重试。</div>
+    <button class="pink-btn" style="width:100%;margin-top:10px" onclick="startLoad()">🔄 重试</button></div></div>
     <section id="sec-checkin"></section>
     <section id="sec-reaction" class="hidden"></section>
     <section id="sec-weight" class="hidden"></section>
@@ -327,13 +330,16 @@ function checkinDone(date){const its=activeItems('checkin');return its.length>0&
 /* ================= 云端初始化 ================= */
 const DEFAULT_SB={url:'https://bbcovnszcnwgdlnwxlzr.supabase.co',key:'sb_publishable_I1cCqY49ojvGSHSikfk43g_7oxQqzPS'};
 function initSb(){const cfg=LS.get('sb')||DEFAULT_SB;if(!cfg||!cfg.url||!cfg.key)return false;try{sb=window.supabase.createClient(cfg.url,cfg.key);return true}catch(e){return false}}
+const isMissingTable=e=>{const c=(e&&e.code)||'';const m=(e&&e.message)||'';return c==='PGRST205'||c==='42P01'||/could not find the table/i.test(m)};
+async function withRetry(fn,times){times=times||3;let e;for(let i=0;i<times;i++){let r;try{r=await fn()}catch(err){r={error:err}}if(!r||!r.error)return r;e=r.error;if(isMissingTable(e)||i>=times-1)break;await new Promise(x=>setTimeout(x,600*(i+1)))}throw e}
 async function loadAll(){
   try{
     const[cfgR,itemR,ansR,cupR]=await Promise.all([
-      sb.from('config').select('*'),sb.from('check_items').select('*').order('sort'),
-      sb.from('check_answers').select('date,item_id,value'),
-      sb.from('records').select('date,rtype').in('rtype',['checkup','daily'])
+      withRetry(()=>sb.from('config').select('*')),withRetry(()=>sb.from('check_items').select('*').order('sort')),
+      withRetry(()=>sb.from('check_answers').select('date,item_id,value')),
+      withRetry(()=>sb.from('records').select('date,rtype').in('rtype',['checkup','daily']))
     ]);
+    [cfgR,itemR,ansR,cupR].forEach(r=>{if(r&&r.error)throw r.error});
     const lmpRow=(cfgR.data||[]).find(r=>r.key==='lmp');
     if(lmpRow&&lmpRow.value)S.lmp=lmpRow.value;
     const hRow=(cfgR.data||[]).find(r=>r.key==='height');if(hRow&&hRow.value)S.heightCm=+hRow.value;
@@ -344,10 +350,12 @@ async function loadAll(){
     S.answers={};(ansR.data||[]).forEach(r=>{(S.answers[r.date]??={})[r.item_id]=r.value});
     S.checkupDates=new Set((cupR.data||[]).filter(r=>r.rtype==='checkup').map(r=>r.date));
     S.dailyDates=new Set((cupR.data||[]).filter(r=>r.rtype==='daily').map(r=>r.date));
-    try{const wR=await sb.from('weights').select('*').order('date');if(wR.error)throw wR.error;S.weights=(wR.data||[]).map(r=>({id:r.id,date:r.date,jin:+r.jin}));S.weightsOk=true}catch(e){S.weightsOk=false;S.weights=[]}
-    try{const kR=await sb.from('kick').select('*').order('start_at');if(kR.error)throw kR.error;S.kicks=(kR.data||[]).map(r=>({id:r.id,date:r.date,start_at:r.start_at,minutes:r.minutes||60,valid:r.valid,raw:r.raw}));S.kicksOk=true}catch(e){S.kicksOk=false;S.kicks=[]}
-    try{const fR=await sb.from('fhr').select('*').order('date');if(fR.error)throw fR.error;S.fhrs=(fR.data||[]).map(r=>({id:r.id,date:r.date,time:r.time,bpm:r.bpm}));S.fhrsOk=true}catch(e){S.fhrsOk=false;S.fhrs=[]}
-    S.offline=false;saveCache();
+    try{const wR=await withRetry(()=>sb.from('weights').select('*').order('date'));if(wR.error)throw wR.error;S.weights=(wR.data||[]).map(r=>({id:r.id,date:r.date,jin:+r.jin}));S.weightsOk=true;S.weightsMissing=false}catch(e){S.weightsOk=false;S.weightsMissing=isMissingTable(e);S.weights=[]}
+    try{const kR=await withRetry(()=>sb.from('kick').select('*').order('start_at'));if(kR.error)throw kR.error;S.kicks=(kR.data||[]).map(r=>({id:r.id,date:r.date,start_at:r.start_at,minutes:r.minutes||60,valid:r.valid,raw:r.raw}));S.kicksOk=true;S.kicksMissing=false}catch(e){S.kicksOk=false;S.kicksMissing=isMissingTable(e);S.kicks=[]}
+    try{const fR=await withRetry(()=>sb.from('fhr').select('*').order('date'));if(fR.error)throw fR.error;S.fhrs=(fR.data||[]).map(r=>({id:r.id,date:r.date,time:r.time,bpm:r.bpm}));S.fhrsOk=true;S.fhrsMissing=false}catch(e){S.fhrsOk=false;S.fhrsMissing=isMissingTable(e);S.fhrs=[]}
+    let healed=false;
+    if(!S.items.length){try{const c=JSON.parse(localStorage.getItem('hy_cache'));if(c&&c.items&&c.items.length){S.items=c.items;if(!Object.keys(S.answers).length)S.answers=c.answers||{};S.checkupDates=new Set(c.cup||[]);S.dailyDates=new Set(c.daily||[]);healed=true}}catch(e){}}
+    if(healed)S.offline=true;else{S.offline=false;saveCache()}
     return true;
   }catch(e){if(restoreCache()){S.offline=true;return true}toast('数据加载失败，请检查网络');return false}
 }
@@ -752,6 +760,7 @@ function wChart(pts,range,cat){
 function renderWeight(){
   const sec=$('#sec-weight');const g=gest();const cat=wCat();
   if(!S.weightsOk){
+    if(!S.weightsMissing){sec.innerHTML=netGuide('⚖️ 体重管理');return}
     sec.innerHTML=`<div class="card"><h3>⚖️ 体重管理</h3>
       <div class="empty" style="text-align:left;padding:6px 0">体重功能还未初始化：请打开 Supabase → SQL Editor → New query，粘贴运行以下 SQL（仅需一次），然后点「重试」：</div>
       <textarea readonly style="min-height:170px;font-size:11.5px;line-height:1.5">${WSQL}</textarea>
@@ -857,9 +866,9 @@ function copyWSql(){
   else{const ta=document.querySelector('#sec-weight textarea');ta.select();document.execCommand('copy');toast('已复制 ✓')}
 }
 async function retryWeights(){
-  const ok=await loadAll();
-  if(ok&&S.weightsOk){renderCurrent();toast('体重功能已就绪 ✓')}
-  else toast('仍不可用，请确认SQL已运行');
+  const ok=await startLoad();
+  if(ok)toast(S.weightsOk&&S.kicksOk&&S.fhrsOk?'已重新加载 ✓':'已重新加载（个别功能仍不可用）');
+  else toast('网络仍不可用，请稍后再试');
 }
 
 /* ================= 数胎动 ================= */
@@ -931,6 +940,9 @@ function newSqlGuide(){return `<div class="card"><h3>🧩 新功能初始化</h3
   <div class="empty" style="text-align:left;padding:6px 0">胎动/胎心功能还未初始化：请打开 Supabase → SQL Editor → New query，粘贴运行以下 SQL（仅需一次），然后点「重试」：</div>
   <textarea readonly style="min-height:200px;font-size:11.5px;line-height:1.5">${KSQL}</textarea>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="pink-btn" onclick="copySqlTxt()">📋 复制SQL</button><button class="ghost-btn" onclick="retryWeights()">🔄 重试</button></div></div>`}
+function netGuide(title){return `<div class="card"><h3>${title}</h3>
+  <div class="empty" style="text-align:left">网络异常，数据暂时没取到（数据在云端很安全）。网络恢复后会自动重新加载，也可点下方重试：</div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="pink-btn" onclick="retryWeights()">🔄 重试</button></div></div>`}
 function copySqlTxt(){const t=KSQL;if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('SQL已复制'));else{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('SQL已复制')}}
 function dayChart(pts,opt){
   opt=opt||{};const W=340,H=190,L=40,R=10,T=12,B=24;
@@ -952,7 +964,7 @@ const mnavHtml=(off,fn,lm)=>`<div class="mnav"><button onclick="${fn}(1)">‹</b
 const gdLabel=date=>{const dd=diffDays(S.lmp,date);return dd>=0?`孕${Math.floor(dd/7)}周+${dd%7}天`:''};
 function renderKick(){
   const sec=$('#sec-kick');
-  if(!S.kicksOk){sec.innerHTML=newSqlGuide();return}
+  if(!S.kicksOk){sec.innerHTML=S.kicksMissing?newSqlGuide():netGuide('🤰 数胎动');return}
   ensureKick();
   let h=`<div class="card"><h3>🤰 数胎动</h3>
     <div class="tip" style="text-align:center">每天早、中、晚数一数宝宝的胎动吧~<br>关注宝宝在子宫内的健康状态<br><span style="color:var(--pink-deep)">5分钟内连续活动只算作1次有效胎动</span><br><span style="font-size:11.5px">开始后切到其他应用或关闭页面，倒计时也会继续</span></div>`;
@@ -983,7 +995,7 @@ async function delKick(id){if(!confirm('删除这条胎动记录？'))return;con
 /* ================= 胎心记录 ================= */
 function renderFhr(){
   const sec=$('#sec-fhr');
-  if(!S.fhrsOk){sec.innerHTML=newSqlGuide();return}
+  if(!S.fhrsOk){sec.innerHTML=S.fhrsMissing?newSqlGuide():netGuide('💓 胎心记录');return}
   const now=new Date();
   let h=`<div class="card"><h3>💓 胎心记录</h3>
     <div class="add-row"><input type="date" id="fhrDate" class="w-inp" value="${S.date}"><input type="time" id="fhrTime" class="w-inp" value="${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}" style="flex:none;width:110px"></div>
@@ -1117,12 +1129,22 @@ const lbGroup=urls=>{LB_REG.push(urls);return LB_REG.length-1};
 })();
 
 /* ================= 启动 ================= */
+let loadFailed=false;
+async function startLoad(){
+  const ok=await loadAll();
+  loadFailed=!ok;
+  $('#loadFail').classList.toggle('hidden',ok);
+  if(!ok)return false;
+  $('#offlineBar').classList.toggle('hidden',!S.offline);
+  renderTabs();renderDateNav();renderCurrent();
+  return true;
+}
+window.addEventListener('online',()=>{if(loadFailed||S.offline)startLoad()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(loadFailed||S.offline))startLoad()});
 async function boot(){
   if(!initSb()){$('#setup').classList.remove('hidden');return}
   $('#app').classList.remove('hidden');$('#adminBtn').classList.remove('hidden');
-  const ok=await loadAll();if(!ok)return;
-  $('#offlineBar').classList.toggle('hidden',!S.offline);
-  renderTabs();renderDateNav();renderCurrent();
+  await startLoad();
 }
 boot();
 </script>
