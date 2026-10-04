@@ -329,7 +329,61 @@ function checkinDone(date){const its=activeItems('checkin');return its.length>0&
 
 /* ================= 云端初始化 ================= */
 const DEFAULT_SB={url:'https://bbcovnszcnwgdlnwxlzr.supabase.co',key:'sb_publishable_I1cCqY49ojvGSHSikfk43g_7oxQqzPS'};
-function initSb(){const cfg=LS.get('sb')||DEFAULT_SB;if(!cfg||!cfg.url||!cfg.key)return false;try{sb=window.supabase.createClient(cfg.url,cfg.key);return true}catch(e){return false}}
+const SB_DIRECT=DEFAULT_SB.url;
+let WORKER_URL='https://1496202575-e5wfotp989.ap-guangzhou.tencentscf.com';//腾讯云函数中转（家庭宽带上 supabase.co 被 SNI 阻断时走这里）
+let SB_URL='',SB_KEY=DEFAULT_SB.key;
+function initSb(url){const cfg=LS.get('sb');const u=url||WORKER_URL||((cfg&&cfg.url)||DEFAULT_SB.url);const k=(cfg&&cfg.key)||DEFAULT_SB.key;if(!u||!k)return false;try{sb=window.supabase.createClient(u,k);SB_URL=u;SB_KEY=k;return true}catch(e){return false}}
+/* ---- 中转模式媒体加载：Range分段下载+base64解码转Blob；上传走TUS分片 ---- */
+const _blobUrlCache={};
+const viaProxy=u=>!!(WORKER_URL&&u&&u.indexOf(WORKER_URL)===0);
+function b64ToBlob(b64,mime){const bin=atob(b64);const n=bin.length;const u8=new Uint8Array(n);for(let i=0;i<n;i++)u8[i]=bin.charCodeAt(i);return new Blob([u8],{type:mime||'application/octet-stream'})}
+async function mediaBlobUrl(u){
+  if(_blobUrlCache[u])return _blobUrlCache[u];
+  const headers={apikey:SB_KEY,Authorization:'Bearer '+SB_KEY};
+  const CH=4*1024*1024;
+  const r0=await fetch(u,{headers:Object.assign({},headers,{Range:'bytes=0-'+(CH-1)})});
+  if(!r0.ok)throw new Error('media '+r0.status);
+  const mime=(r0.headers.get('content-type')||'').split(';')[0];
+  const cr=r0.headers.get('content-range')||'';
+  const m=cr.match(/\/(\d+)\s*$/);
+  const size=m?+m[1]:0;
+  const p0=b64ToBlob(await r0.text(),mime);
+  if(!size||size<=CH)return _blobUrlCache[u]=URL.createObjectURL(p0);
+  const parts=[p0];
+  for(let off=CH;off<size;off+=CH){
+    const r=await fetch(u,{headers:Object.assign({},headers,{Range:'bytes='+off+'-'+(Math.min(off+CH,size)-1)})});
+    if(!r.ok)throw new Error('media.chunk '+r.status);
+    parts.push(b64ToBlob(await r.text(),mime));
+  }
+  return _blobUrlCache[u]=URL.createObjectURL(new Blob(parts,{type:mime}));
+}
+function hydrateMedia(root){
+  (root||document).querySelectorAll('[data-msrc]').forEach(el=>{
+    if(el.getAttribute('data-mdone'))return;
+    el.setAttribute('data-mdone','1');
+    const u=el.getAttribute('data-msrc');
+    if(!viaProxy(u)){el.src=u;return}
+    mediaBlobUrl(u).then(b=>el.src=b).catch(()=>el.src=u);
+  });
+}
+const b64enc=s=>btoa(unescape(encodeURIComponent(s)));
+async function tusUpload(path,blob,contentType,onProg){
+  const base=SB_URL;
+  const auth={apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Tus-Resumable':'1.0.0'};
+  const meta='bucketName '+b64enc('media')+',objectName '+b64enc(path)+',contentType '+b64enc(contentType||'application/octet-stream')+',cacheControl '+b64enc('3600');
+  const c=await fetch(base+'/storage/v1/upload/resumable',{method:'POST',headers:Object.assign({},auth,{'Content-Type':'application/offset+octet-stream','Upload-Length':String(blob.size),'Upload-Key':path,'Upload-Metadata':meta}),body:''});
+  if(!c.ok)throw new Error('创建上传失败('+c.status+')');
+  const loc=c.headers.get('location');
+  if(!loc)throw new Error('上传地址缺失');
+  let p;
+  try{const lu=new URL(loc);p=lu.pathname+lu.search}catch(e){p='/storage/v1/upload/resumable/'+encodeURIComponent(path)}
+  const CH=1024*1024;
+  for(let off=0;off<blob.size;off+=CH){
+    const r=await fetch(base+p,{method:'PATCH',headers:Object.assign({},auth,{'Content-Type':'application/offset+octet-stream','Upload-Offset':String(off)}),body:blob.slice(off,Math.min(off+CH,blob.size))});
+    if(!r.ok)throw new Error('分片上传失败('+r.status+')');
+    if(onProg)onProg(Math.min(off+CH,blob.size),blob.size);
+  }
+}
 const isMissingTable=e=>{const c=(e&&e.code)||'';const m=(e&&e.message)||'';return c==='PGRST205'||c==='42P01'||/could not find the table/i.test(m)};
 async function withRetry(fn,times){times=times||3;let e;for(let i=0;i<times;i++){let r;try{r=await fn()}catch(err){r={error:err}}if(!r||!r.error)return r;e=r.error;if(isMissingTable(e)||i>=times-1)break;await new Promise(x=>setTimeout(x,600*(i+1)))}throw e}
 async function loadAll(){
@@ -529,14 +583,14 @@ function renderRecordSec(type,title,ph){
   if(recs===undefined){h+='<div class="empty">加载中…</div>'}
   else if(!recs.length){h+='<div class="empty">这一天还没有记录，写下第一笔吧~</div>'}
   else recs.forEach(r=>h+=recItemHtml(r,type));
-  h+='</div>';sec.innerHTML=h;
+  h+='</div>';sec.innerHTML=h;hydrateMedia(sec);
   if(recs===undefined)ensureRecords(type);
   renderPending(type);
 }
 function recItemHtml(r,type){
   const t=new Date(r.created_at);const hm=`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
   const imgs=(r.files||[]).filter(f=>f.kind==='image').map(f=>f.url);const gi=imgs.length?lbGroup(imgs):-1;let k=0;
-  const media=(r.files||[]).map(f=>f.kind==='image'?`<img src="${f.url}" onclick="showLB(${gi},${k++})">`:f.kind==='video'?`<video controls preload="metadata" src="${f.url}"></video>`:`<audio controls src="${f.url}"></audio>`).join('');
+  const media=(r.files||[]).map(f=>f.kind==='image'?`<img data-msrc="${f.url}" onclick="showLB(${gi},${k++})">`:f.kind==='video'?`<video controls preload="metadata" data-msrc="${f.url}"></video>`:`<audio controls data-msrc="${f.url}"></audio>`).join('');
   return `<div class="rec-item"><div class="rec-head"><span>⏰ ${hm}</span><button class="del-link" onclick="delRecord('${r.id}','${type}')">删除</button></div>
     ${r.text?`<div class="rec-text">${esc(r.text)}</div>`:''}${media?`<div class="rec-media">${media}</div>`:''}</div>`;
 }
@@ -583,11 +637,11 @@ async function toggleRec(type){
     mr.start();recState[type]=mr;renderCurrent();toast('开始录音，再点一次结束');
   }catch(e){toast('无法使用麦克风，请检查浏览器权限')}
 }
-async function upFile(blob,kind){
+async function upFile(blob,kind,onProg){
   const ext=kind==='audio'?(blob.type.includes('mp4')?'m4a':'webm'):kind==='video'?(blob.type.includes('webm')?'webm':blob.type.includes('quicktime')?'mov':'mp4'):'jpg';
   const path=`${S.date}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
-  const{error}=await sb.storage.from('media').upload(path,blob,{contentType:blob.type||'application/octet-stream'});
-  if(error)throw error;
+  if(viaProxy(SB_URL))await tusUpload(path,blob,blob.type||'application/octet-stream',onProg);
+  else{const{error}=await sb.storage.from('media').upload(path,blob,{contentType:blob.type||'application/octet-stream'});if(error)throw error}
   return{kind,url:sb.storage.from('media').getPublicUrl(path).data.publicUrl};
 }
 async function saveRecord(type){
@@ -596,7 +650,7 @@ async function saveRecord(type){
   if(recState[type]&&recState[type].state==='recording')return toast('请先结束录音');
   const btn=$('#save-'+type);btn.disabled=true;btn.textContent='正在上传…';
   try{
-    const uploaded=[];for(const f of files)uploaded.push(await upFile(f.blob,f.kind));
+    const uploaded=[];for(const f of files)uploaded.push(await upFile(f.blob,f.kind,(d,t)=>btn.textContent='正在上传… '+Math.round(d/t*100)+'%'));
     const{error}=await sb.from('records').insert({rtype:type,date:S.date,text:txt,files:uploaded});
     if(error)throw error;
     pend[type]=[];delete S.recCache[type+'|'+S.date];
@@ -614,7 +668,7 @@ async function delRecord(id,type){
   await ensureRecords(type);renderCalendarIfOpen();
 }
 function showLB(g,i){LB={list:LB_REG[g]||[],idx:i||0};renderLB();$('#lightbox').classList.remove('hidden')}
-function renderLB(){$('#lbImg').src=LB.list[LB.idx];$('#lbCount').textContent=LB.list.length>1?`${LB.idx+1} / ${LB.list.length}`:'';$('#lbPrev').style.visibility=LB.idx>0?'visible':'hidden';$('#lbNext').style.visibility=LB.idx<LB.list.length-1?'visible':'hidden'}
+function renderLB(){const lu=LB.list[LB.idx];const im=$('#lbImg');if(viaProxy(lu)){mediaBlobUrl(lu).then(b=>im.src=b).catch(()=>im.src=lu)}else im.src=lu;$('#lbCount').textContent=LB.list.length>1?`${LB.idx+1} / ${LB.list.length}`:'';$('#lbPrev').style.visibility=LB.idx>0?'visible':'hidden';$('#lbNext').style.visibility=LB.idx<LB.list.length-1?'visible':'hidden'}
 function lbShift(n){const i=LB.idx+n;if(i<0||i>=LB.list.length)return;LB.idx=i;renderLB()}
 
 /* ================= 历史记录弹窗 ================= */
@@ -632,7 +686,7 @@ async function openHistory(type){
     h+=`<div class="hist-date">📅 ${fmtCN(d)} <span style="color:var(--text-light);font-weight:400">${g.dd>=0?`孕${g.w}周+${g.d}天`:''}</span> <button class="ghost-btn" style="padding:2px 10px;font-size:11px" onclick="closeModal('histModal');setDate('${d}')">去这天</button></div>`;
     groups[d].forEach(r=>h+=recItemHtml(r,type));
   }
-  $('#histBody').innerHTML=h;
+  $('#histBody').innerHTML=h;hydrateMedia($('#histBody'));
 }
 
 /* ================= 五、本日提示 ================= */
@@ -1129,9 +1183,10 @@ const lbGroup=urls=>{LB_REG.push(urls);return LB_REG.length-1};
 })();
 
 /* ================= 启动 ================= */
-let loadFailed=false;
+let loadFailed=false,sbFallbackDone=false;
 async function startLoad(){
-  const ok=await loadAll();
+  let ok=await loadAll();
+  if(!ok&&WORKER_URL&&!sbFallbackDone){sbFallbackDone=true;if(initSb(SB_DIRECT))ok=await loadAll()}
   loadFailed=!ok;
   $('#loadFail').classList.toggle('hidden',ok);
   if(!ok)return false;
