@@ -110,6 +110,9 @@ main{padding:12px}
 .tm-row button{width:30px;height:30px;border-radius:8px;background:#fdeef4;color:var(--pink-deep);font-size:13px}
 .wchart{width:100%}
 .wchart text{font-size:9px;fill:var(--text-light)}
+.pick-box{margin-top:6px;padding:8px 10px;border-radius:12px;background:#fdeef4;border:1px solid #f8cfe0;font-size:12.5px;line-height:1.5;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.pick-box .x{margin-left:auto;color:var(--text-light);font-size:11px}
+.pick-hint{margin-top:6px;font-size:11.5px;color:var(--text-light)}
 .w-legend{display:flex;gap:14px;font-size:12px;color:var(--text-light);margin:4px 0 2px;flex-wrap:wrap}
 .w-inp{border:1.5px dashed var(--pink);border-radius:12px;padding:8px 10px;background:var(--pink-soft)}
 
@@ -369,21 +372,37 @@ function hydrateMedia(root){
   });
 }
 const b64enc=s=>btoa(unescape(encodeURIComponent(s)));
+const kb=n=>Math.round(n/1024);
+const msgTail=t=>{const s=(t||'').replace(/\s+/g,' ').trim();return s?' · '+s.slice(0,60):''};
 async function tusUpload(path,blob,contentType,onProg){
   const base=SB_URL;
   const auth={apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Tus-Resumable':'1.0.0'};
   const meta='bucketName '+b64enc('media')+',objectName '+b64enc(path)+',contentType '+b64enc(contentType||'application/octet-stream')+',cacheControl '+b64enc('3600');
   const c=await fetch(base+'/storage/v1/upload/resumable',{method:'POST',headers:Object.assign({},auth,{'Content-Type':'application/offset+octet-stream','Upload-Length':String(blob.size),'Upload-Key':path,'Upload-Metadata':meta}),body:''});
-  if(!c.ok)throw new Error('创建上传失败('+c.status+')');
+  if(!c.ok){let t='';try{t=await c.text()}catch(e){}throw new Error('创建上传失败('+c.status+')'+msgTail(t))}
   const loc=c.headers.get('location');
   if(!loc)throw new Error('上传地址缺失');
   let p;
   try{const lu=new URL(loc);p=lu.pathname+lu.search}catch(e){p='/storage/v1/upload/resumable/'+encodeURIComponent(path)}
-  const CH=1024*1024;
-  for(let off=0;off<blob.size;off+=CH){
-    const r=await fetch(base+p,{method:'PATCH',headers:Object.assign({},auth,{'Content-Type':'application/offset+octet-stream','Upload-Offset':String(off)}),body:blob.slice(off,Math.min(off+CH,blob.size))});
-    if(!r.ok)throw new Error('分片上传失败('+r.status+')');
-    if(onProg)onProg(Math.min(off+CH,blob.size),blob.size);
+  // 分片自适应：手机浏览器/网关对大请求体可能回413，自动对半缩小分片重试同一位置
+  const MIN=64*1024;
+  let CH=Math.min(1024*1024,Math.max(MIN,blob.size));
+  let off=0,net=0;
+  while(off<blob.size){
+    const end=Math.min(off+CH,blob.size);
+    let r=null;
+    try{
+      r=await fetch(base+p,{method:'PATCH',headers:Object.assign({},auth,{'Content-Type':'application/offset+octet-stream','Upload-Offset':String(off)}),body:blob.slice(off,end)});
+    }catch(e){
+      if(++net>2)throw new Error('网络中断，已传'+kb(off)+'KB/'+kb(blob.size)+'KB，请重试');
+      await new Promise(x=>setTimeout(x,1200*net));continue;
+    }
+    net=0;
+    if(r.ok){off=end;if(onProg)onProg(off,blob.size);continue}
+    if(r.status===409){const h=await fetch(base+p,{method:'HEAD',headers:auth});const real=h.headers.get('upload-offset');if(real!=null&&+real!==off){off=+real;continue}}
+    let t='';try{t=await r.text()}catch(e){}
+    if((r.status===413||r.status===400)&&CH>MIN){CH=Math.max(MIN,Math.floor(CH/2));continue}
+    throw new Error('分片上传失败('+r.status+') 分片'+kb(CH)+'KB 进度'+kb(off)+'/'+kb(blob.size)+'KB'+msgTail(t));
   }
 }
 const isMissingTable=e=>{const c=(e&&e.code)||'';const m=(e&&e.message)||'';return c==='PGRST205'||c==='42P01'||/could not find the table/i.test(m)};
@@ -642,8 +661,16 @@ async function toggleRec(type){
 async function upFile(blob,kind,onProg){
   const ext=kind==='audio'?(blob.type.includes('mp4')?'m4a':'webm'):kind==='video'?(blob.type.includes('webm')?'webm':blob.type.includes('quicktime')?'mov':'mp4'):'jpg';
   const path=`${S.date}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
-  if(viaProxy(SB_URL))await tusUpload(path,blob,blob.type||'application/octet-stream',onProg);
-  else{const{error}=await sb.storage.from('media').upload(path,blob,{contentType:blob.type||'application/octet-stream'});if(error)throw error}
+  const ct=blob.type||'application/octet-stream';
+  const oneShot=async()=>{const{error}=await sb.storage.from('media').upload(path,blob,{contentType:ct});if(error)throw error};
+  if(viaProxy(SB_URL)){
+    try{await tusUpload(path,blob,ct,onProg)}
+    catch(e){
+      // 手机链路可能拦截 PATCH 请求体：改用整包 POST 再试一次（平台单请求上限约6MB）
+      if(blob.size>5*1024*1024)throw e;
+      try{await oneShot()}catch(e2){throw new Error(e.message+'；整包重试也失败：'+(e2.message||e2))}
+    }
+  }else await oneShot();
   return{kind,url:sb.storage.from('media').getPublicUrl(path).data.publicUrl};
 }
 async function saveRecord(type){
@@ -789,7 +816,33 @@ function wSlope(list){
   let num=0,den=0;for(let i=0;i<n;i++){num+=(xs[i]-mx)*(ys[i]-my);den+=(xs[i]-mx)*(xs[i]-mx)}
   return den?num/den:null;
 }
-function wChart(pts,range,cat){
+/* ---- 折线图点选：点击图上的点显示当天具体数值 ---- */
+let PICK={w:null,kick:null,fhr:null},DOTS={};
+function pickNearest(ev,key){
+  const svg=ev.target&&ev.target.ownerSVGElement;
+  if(!svg)return;
+  const box=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;
+  if(!box.width||!vb||!vb.width)return;
+  const px=(ev.clientX-box.left)/box.width*vb.width,py=(ev.clientY-box.top)/box.height*vb.height;
+  let best=null,bd=1e9;
+  (DOTS[key]||[]).forEach(p=>{const d=(p.cx-px)*(p.cx-px)+(p.cy-py)*(p.cy-py);if(d<bd){bd=d;best=p}});
+  if(best)pickChart(key,best.id);
+}
+function pickChart(key,id){
+  PICK[key]=(PICK[key]!=null&&String(PICK[key])===String(id))?null:id;
+  const d0=$('#wDate'),j0=$('#wJin'),kd=d0?d0.value:'',kj=j0?j0.value:'';
+  ({w:renderWeight,kick:renderKick,fhr:renderFhr})[key]();
+  if(key==='w'){const d=$('#wDate'),j=$('#wJin');if(d&&kd)d.value=kd;if(j&&kj)j.value=kj}
+}
+function wPickBox(){
+  const sel=PICK.w&&S.weights.find(r=>r.date===PICK.w);
+  if(!sel)return '<div class="pick-hint">👆 点击图上圆点，可查看那一天的体重数值</div>';
+  const i=S.weights.findIndex(r=>r.date===PICK.w),prev=i>0?S.weights[i-1]:null;
+  const df=prev?(sel.jin-prev.jin):null;
+  const dd=diffDays(S.lmp,sel.date);
+  return `<div class="pick-box"><b>${fmtCN(sel.date)}</b>${dd>=0?` · 孕${Math.floor(dd/7)}周+${dd%7}天`:''} — 体重 <b>${sel.jin.toFixed(1)} 斤</b>${df===null?'':`（较上次 ${df>=0?'+':''}${df.toFixed(1)} 斤）`}<span class="x">再点一次取消</span></div>`;
+}
+function wChart(pts,range,cat,sel){
   const[s,e]=range,W=340,H=200,L=42,R=8,T=10,B=24;
   const ys=[];pts.forEach(p=>ys.push(p.jin));
   if(cat)for(let w=s;w<=e;w++)ys.push(bandLow(w,cat),bandHigh(w,cat));
@@ -809,8 +862,12 @@ function wChart(pts,range,cat){
   }
   if(pts.length){
     g+=`<polyline points="${pts.map(p=>`${X(wWeek(p.date))},${Y(p.jin)}`).join(' ')}" fill="none" stroke="#ef7ba3" stroke-width="2.5" stroke-linecap="round"/>`;
-    pts.forEach(p=>g+=`<circle cx="${X(wWeek(p.date))}" cy="${Y(p.jin)}" r="3.5" fill="#fff" stroke="#ef7ba3" stroke-width="2"/>`);
-  }
+    DOTS.w=[];
+    pts.forEach(p=>{const cx=X(wWeek(p.date)),cy=Y(p.jin),on=sel&&p.date===sel;
+      DOTS.w.push({id:p.date,cx,cy});
+      g+=`<circle cx="${cx}" cy="${cy}" r="${on?5.5:3.5}" fill="${on?'#ef7ba3':'#fff'}" stroke="#ef7ba3" stroke-width="2"/>`});
+    g+=`<rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" pointer-events="all" style="cursor:pointer" onclick="pickNearest(event,'w')"/>`;
+  }else DOTS.w=[];
   return g+'</svg>';
 }
 function renderWeight(){
@@ -861,10 +918,10 @@ function renderWeight(){
   }else{
     refHtml='<div class="empty">请先填写身高与孕前体重，才能计算BMI与增重目标<br><button class="ghost-btn" style="margin-top:8px" onclick="openSettings()">去设置</button></div>';
   }
-  let chartHtml;
+  let chartHtml,pickHtml='';
   if(!all.length)chartHtml='<div class="empty">还没有体重记录，在下方记下第一笔吧~</div>';
   else if(!pts.length)chartHtml='<div class="empty">所选时段暂无体重记录</div>';
-  else chartHtml=wChart(pts,range,cat);
+  else{chartHtml=wChart(pts,range,cat,PICK.w);pickHtml=wPickBox()}
   const periodLabel=S.wPeriod==='4w'?'近4周':S.wPeriod==='8w'?'近8周':'全孕期';
   let listHtml='';
   const lm=new Date(new Date().getFullYear(),new Date().getMonth()-S.wMonthOff,1);
@@ -884,6 +941,7 @@ function renderWeight(){
     <div class="seg"><button class="${S.wPeriod==='4w'?'on':''}" onclick="setWPeriod('4w')">近4周</button><button class="${S.wPeriod==='8w'?'on':''}" onclick="setWPeriod('8w')">近8周</button><button class="${S.wPeriod==='all'?'on':''}" onclick="setWPeriod('all')">全孕期</button></div>
     <div class="w-legend"><span>—○— 实际体重</span>${cat?'<span>- - - 估算参考轨迹</span>':''}</div>
     ${chartHtml}
+    ${pickHtml}
     <div class="w-stats">
       <div><div class="n">${S.preJin?S.preJin.toFixed(1):'--'}</div><div class="u">孕前(斤)</div></div>
       <div><div class="n">${cur?cur.jin.toFixed(1):'--'}</div><div class="u">当前(斤)</div></div>
@@ -899,8 +957,8 @@ function renderWeight(){
     <div style="margin-top:6px">${listHtml||'<div class="empty">本月暂无记录</div>'}</div>
   </div>`;
 }
-function setWPeriod(p){S.wPeriod=p;renderWeight()}
-function setWMonth(n){S.wMonthOff=Math.max(0,S.wMonthOff+n);renderWeight()}
+function setWPeriod(p){S.wPeriod=p;PICK.w=null;renderWeight()}
+function setWMonth(n){S.wMonthOff=Math.max(0,S.wMonthOff+n);PICK.w=null;renderWeight()}
 async function addWeight(){
   const d=$('#wDate').value;const v=parseFloat($('#wJin').value);
   if(!d)return toast('请选择日期');
@@ -1001,7 +1059,7 @@ function netGuide(title){return `<div class="card"><h3>${title}</h3>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="pink-btn" onclick="retryWeights()">🔄 重试</button></div></div>`}
 function copySqlTxt(){const t=KSQL;if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('SQL已复制'));else{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('SQL已复制')}}
 function dayChart(pts,opt){
-  opt=opt||{};const W=340,H=190,L=40,R=10,T=12,B=24;
+  opt=opt||{};const W=340,H=190,L=40,R=10,T=12,B=24;const ck=opt.key||'';
   const ys=pts.map(p=>p.y);if(opt.band)ys.push(opt.band[0],opt.band[1]);
   if(!ys.length)ys.push(0,10);
   let mn=Math.min(...ys),mx=Math.max(...ys);if(mn===mx){mn-=1;mx+=1}
@@ -1011,11 +1069,27 @@ function dayChart(pts,opt){
   for(let i=0;i<4;i++){const v=mn+(mx-mn)*i/3;g+=`<line x1="${L}" y1="${Y(v)}" x2="${W-R}" y2="${Y(v)}" stroke="#f5e3ea" stroke-width="1"/><text x="${L-4}" y="${Y(v)+3}" text-anchor="end">${opt.int?Math.round(v):Math.round(v)}</text>`}
   for(let d=1;d<=31;d+=5)g+=`<text x="${X(d)}" y="${H-8}" text-anchor="middle">${d}日</text>`;
   if(opt.band)g+=`<line x1="${L}" y1="${Y(opt.band[1])}" x2="${W-R}" y2="${Y(opt.band[1])}" stroke="#7fc8a9" stroke-dasharray="4 4"/><line x1="${L}" y1="${Y(opt.band[0])}" x2="${W-R}" y2="${Y(opt.band[0])}" stroke="#7fc8a9" stroke-dasharray="4 4"/>`;
+  DOTS[ck]=[];
   if(pts.length){g+=`<polyline points="${pts.map(p=>`${X(p.x)},${Y(p.y)}`).join(' ')}" fill="none" stroke="#ef7ba3" stroke-width="2.5" stroke-linecap="round"/>`;
-    pts.forEach(p=>g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3.5" fill="#fff" stroke="#ef7ba3" stroke-width="2"/>`)}
+    pts.forEach(p=>{const cx=X(p.x),cy=Y(p.y),on=opt.sel!=null&&String(opt.sel)===String(p.id);
+      DOTS[ck].push({id:p.id,cx,cy});
+      g+=`<circle cx="${cx}" cy="${cy}" r="${on?5.5:3.5}" fill="${on?'#ef7ba3':'#fff'}" stroke="#ef7ba3" stroke-width="2"/>`});
+    if(ck)g+=`<rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" pointer-events="all" style="cursor:pointer" onclick="pickNearest(event,'${ck}')"/>`}
   return g+'</svg>';
 }
 const monthKey=off=>{const n=new Date();const lm=new Date(n.getFullYear(),n.getMonth()-off,1);return{lm,key:`${lm.getFullYear()}-${String(lm.getMonth()+1).padStart(2,'0')}`}};
+function kickPickBox(){
+  const r=PICK.kick!=null&&S.kicks.find(x=>String(x.id)===String(PICK.kick));
+  if(!r)return '<div class="pick-hint">👆 点击图上圆点，可查看那一天的胎动数值</div>';
+  const st=new Date(r.start_at);const hm=String(st.getHours()).padStart(2,'0')+':'+String(st.getMinutes()).padStart(2,'0');
+  return `<div class="pick-box"><b>${fmtCN(r.date)}</b> · ${gdLabel(r.date)} — 胎动 <b>${r.valid} 次/小时</b>（点击 ${r.raw} 次，${hm} 开始）<span class="x">再点一次取消</span></div>`;
+}
+function fhrPickBox(){
+  const r=PICK.fhr!=null&&S.fhrs.find(x=>String(x.id)===String(PICK.fhr));
+  if(!r)return '<div class="pick-hint">👆 点击图上圆点，可查看那一天的胎心数值</div>';
+  const out=r.bpm<110||r.bpm>160;
+  return `<div class="pick-box"><b>${fmtCN(r.date)}</b> · ${gdLabel(r.date)} ${r.time} — 胎心 <b>${r.bpm} 次/分</b>${out?' <span class="w-badge fast">偏离参考</span>':''}<span class="x">再点一次取消</span></div>`;
+}
 const mnavHtml=(off,fn,lm)=>`<div class="mnav"><button onclick="${fn}(1)">‹</button><b>${lm.getFullYear()}年${lm.getMonth()+1}月</b><button onclick="${fn}(-1)" ${off?'':'disabled'}>›</button></div>`;
 const gdLabel=date=>{const dd=diffDays(S.lmp,date);return dd>=0?`孕${Math.floor(dd/7)}周+${dd%7}天`:''};
 function renderKick(){
@@ -1036,8 +1110,9 @@ function renderKick(){
   h+=`<div class="card"><h3>📈 胎动记录</h3>${mnavHtml(S.kickMonthOff,'setKickMonth',lm)}`;
   if(!mList.length)h+='<div class="empty">本月还没有胎动记录</div>';
   else{
-    h+=dayChart(mList.map(r=>({x:+r.date.slice(8,10),y:r.valid})),{int:true});
+    h+=dayChart(mList.map(r=>({x:+r.date.slice(8,10),y:r.valid,id:r.id})),{int:true,key:'kick',sel:PICK.kick});
     h+='<div class="w-legend"><span>—○— 每小时胎动次数（每次60分钟计数）</span></div>';
+    h+=kickPickBox();
     mList.slice().reverse().forEach(r=>{const st=new Date(r.start_at);
       h+=`<div class="w-rec"><span class="d">${fmtCN(r.date)} <span class="df">${gdLabel(r.date)} · ${String(st.getHours()).padStart(2,'0')}:${String(st.getMinutes()).padStart(2,'0')}开始</span></span>
         <span class="v">${r.valid}次</span><span class="df">点${r.raw}次 · ${r.valid}次/小时</span>
@@ -1045,7 +1120,7 @@ function renderKick(){
   }
   h+='</div>';sec.innerHTML=h;
 }
-function setKickMonth(n){S.kickMonthOff=Math.max(0,S.kickMonthOff+n);renderKick()}
+function setKickMonth(n){S.kickMonthOff=Math.max(0,S.kickMonthOff+n);PICK.kick=null;renderKick()}
 async function delKick(id){if(!confirm('删除这条胎动记录？'))return;const{error}=await sb.from('kick').delete().eq('id',id);if(error)return toast('删除失败');S.kicks=S.kicks.filter(r=>String(r.id)!==String(id));renderKick()}
 
 /* ================= 胎心记录 ================= */
@@ -1062,8 +1137,9 @@ function renderFhr(){
   h+=`<div class="card"><h3>📈 胎心趋势</h3>${mnavHtml(S.fhrMonthOff,'setFhrMonth',lm)}`;
   if(!mList.length)h+='<div class="empty">本月还没有胎心记录</div>';
   else{
-    h+=dayChart(mList.map(r=>({x:+r.date.slice(8,10),y:r.bpm})),{band:[110,160]});
+    h+=dayChart(mList.map(r=>({x:+r.date.slice(8,10),y:r.bpm,id:r.id})),{band:[110,160],key:'fhr',sel:PICK.fhr});
     h+='<div class="w-legend"><span>—○— 胎心率</span><span>- - - 正常参考 110–160</span></div>';
+    h+=fhrPickBox();
     mList.slice().reverse().forEach(r=>{const out=r.bpm<110||r.bpm>160;
       h+=`<div class="w-rec"><span class="d">${fmtCN(r.date)} <span class="df">${gdLabel(r.date)} · ${r.time}</span></span>
         <span class="v" style="${out?'color:#d96a6a':''}">${r.bpm} 次/分</span>${out?'<span class="w-badge fast">偏离参考</span>':''}
@@ -1071,7 +1147,7 @@ function renderFhr(){
   }
   h+='</div>';sec.innerHTML=h;
 }
-function setFhrMonth(n){S.fhrMonthOff=Math.max(0,S.fhrMonthOff+n);renderFhr()}
+function setFhrMonth(n){S.fhrMonthOff=Math.max(0,S.fhrMonthOff+n);PICK.fhr=null;renderFhr()}
 async function addFhr(){
   const date=$('#fhrDate').value||S.date;const time=$('#fhrTime').value||'00:00';const bpm=parseInt($('#fhrBpm').value,10);
   if(!bpm||bpm<60||bpm>220)return toast('胎心率请填写 60–220 之间的整数');
